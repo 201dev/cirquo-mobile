@@ -57,7 +57,7 @@ const SHORTCUTS: readonly {
   { label: 'Dekat saya', hint: 'maks. 2 km', params: { distance: '2000' }, icon: MapPin },
   { label: 'Paling hemat', hint: 'maks. Rp15.000', params: { price: '15000' }, icon: BadgePercent },
   { label: 'Pickup segera', hint: 'mulai ≤18.00', params: { pickup: 'before_18' }, icon: Clock3 },
-  { label: 'Vegetarian', hint: 'tanpa daging', params: { dietary: 'Vegetarian' }, icon: Recycle },
+  { label: 'Vegetarian', hint: 'tanpa daging', params: { dietary: 'vegetarian' }, icon: Recycle },
 ];
 
 const HOW_IT_WORKS = [
@@ -212,7 +212,7 @@ export default function ConsumerHomeScreen() {
   };
 
   return (
-    <ScreenScrollView contentContainerStyle={styles.container}>
+    <ScreenScrollView safeTop contentContainerStyle={styles.container}>
       <View style={styles.headerBar}>
         <AppLogo size={24} />
         <View style={styles.headerActions}>

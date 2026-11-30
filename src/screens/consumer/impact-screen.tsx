@@ -126,7 +126,7 @@ function ConsumerImpactBody() {
 
 export default function ConsumerImpactScreen() {
   return (
-    <ScreenScrollView>
+    <ScreenScrollView safeTop>
       <PageHeader
         title="Dampakmu"
         description="Ringkasan pickup selesai yang tercatat atas namamu di Material Flow Ledger."

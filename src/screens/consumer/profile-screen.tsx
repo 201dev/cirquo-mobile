@@ -63,7 +63,7 @@ export default function ConsumerProfileScreen() {
   };
 
   return (
-    <ScreenScrollView>
+    <ScreenScrollView safeTop>
       <PageHeader
         title="Profil"
         description="Atur preferensi untuk membuat pengalaman menjelajah lebih relevan."

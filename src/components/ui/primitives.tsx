@@ -15,6 +15,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, X } from 'lucide-react-native';
 import { colors, radius, shadowCard } from '@/theme/tokens';
 
@@ -385,6 +386,7 @@ export function BottomSheetModal({
   description?: string;
   children: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={visible}
@@ -397,7 +399,12 @@ export function BottomSheetModal({
         style={styles.modalBackdrop}
       >
         <Pressable style={styles.modalOverlayTap} onPress={onClose} />
-        <View style={styles.sheetContainer}>
+        <View
+          style={[
+            styles.sheetContainer,
+            { paddingBottom: Math.max(28, insets.bottom + 16) },
+          ]}
+        >
           <View style={styles.sheetHandle} />
           {title ? (
             <View style={styles.sheetHeader}>
@@ -427,11 +434,16 @@ export function BottomSheetModal({
 export function ScreenScrollView({
   children,
   contentContainerStyle,
+  safeTop = false,
   ...props
-}: ScrollViewProps & { children: ReactNode }) {
+}: ScrollViewProps & { children: ReactNode; safeTop?: boolean }) {
+  const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={[
+        { flex: 1, backgroundColor: colors.background },
+        safeTop && { paddingTop: insets.top },
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView

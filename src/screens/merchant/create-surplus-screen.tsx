@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { DIETARY_OPTIONS } from '@/lib/discovery';
 import { getAppError } from '@/lib/errors';
 import { formatIdr } from '@/lib/format';
 import { MATERIAL_TYPES, suggestRescuePrice } from '@/lib/pricing';
@@ -37,14 +38,6 @@ const MATERIAL_OPTIONS = [
   { value: 'protein', label: 'Daging, ikan, atau telur' },
   { value: 'dry_goods', label: 'Bahan pangan kering' },
   { value: 'mixed', label: 'Campuran' },
-] as const;
-
-const DIETARY_OPTIONS = [
-  { value: 'halal', label: 'Halal' },
-  { value: 'vegetarian', label: 'Vegetarian' },
-  { value: 'vegan', label: 'Vegan' },
-  { value: 'dairy-free', label: 'Bebas susu' },
-  { value: 'nut-free', label: 'Bebas kacang' },
 ] as const;
 
 /** Parses YYYY-MM-DD HH:mm (WIB +07:00) into epoch ms UTC. */

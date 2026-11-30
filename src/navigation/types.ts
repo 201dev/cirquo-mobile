@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { DietaryTag } from '@/lib/discovery';
 import type { MaterialType } from '@/lib/pricing';
 import type { UserRole } from '@/types/domain';
 
@@ -8,7 +9,7 @@ export type ExploreParams = {
   distance?: '30000' | '2000' | '3000' | '5000';
   price?: 'all' | '15000' | '20000' | '30000';
   pickup?: 'all' | 'before_18' | 'after_18';
-  dietary?: 'all' | 'Vegetarian' | 'Vegan' | 'Tanpa babi';
+  dietary?: 'all' | DietaryTag;
 };
 
 export type ConsumerTabParamList = {

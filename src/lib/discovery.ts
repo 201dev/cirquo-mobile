@@ -1,6 +1,16 @@
 import type { ImageAssetSource, RescueItemPreview } from '../types/domain';
 import { formatPickupWindow } from './format';
 
+export const DIETARY_OPTIONS = [
+  { value: 'halal', label: 'Halal' },
+  { value: 'vegetarian', label: 'Vegetarian' },
+  { value: 'vegan', label: 'Vegan' },
+  { value: 'dairy-free', label: 'Bebas susu' },
+  { value: 'nut-free', label: 'Bebas kacang' },
+] as const;
+
+export type DietaryTag = (typeof DIETARY_OPTIONS)[number]['value'];
+
 type DiscoveryItem = {
   status: string;
   processingOnly: boolean;

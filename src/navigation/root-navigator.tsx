@@ -10,6 +10,7 @@ import {
   type NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BarChart3,
   Bell,
@@ -104,21 +105,25 @@ const navTheme = {
   },
 };
 
-const sharedTabScreenOptions = {
-  tabBarActiveTintColor: colors.primary,
-  tabBarInactiveTintColor: colors.mutedForeground,
-  tabBarStyle: {
-    backgroundColor: colors.card,
-    borderTopColor: colors.border,
-    height: 62,
-    paddingBottom: 8,
-    paddingTop: 6,
-  },
-  tabBarLabelStyle: {
-    fontSize: 11,
-    fontWeight: '600' as const,
-  },
-};
+function useSharedTabScreenOptions() {
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(8, insets.bottom);
+  return {
+    tabBarActiveTintColor: colors.primary,
+    tabBarInactiveTintColor: colors.mutedForeground,
+    tabBarStyle: {
+      backgroundColor: colors.card,
+      borderTopColor: colors.border,
+      height: 54 + bottomInset,
+      paddingBottom: bottomInset,
+      paddingTop: 6,
+    },
+    tabBarLabelStyle: {
+      fontSize: 11,
+      fontWeight: '600' as const,
+    },
+  };
+}
 
 function OperatorHeaderRight({ showBell = false }: { showBell?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -166,6 +171,7 @@ function OperatorHeaderLeft({ roleLabel }: { roleLabel: string }) {
 function ConsumerTabs() {
   const { isAuthenticated } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const sharedTabScreenOptions = useSharedTabScreenOptions();
 
   return (
     <ConsumerTab.Navigator
@@ -243,6 +249,7 @@ function ConsumerTabs() {
 
 function MerchantTabs() {
   const unreadCount = useUnreadNotificationCount();
+  const sharedTabScreenOptions = useSharedTabScreenOptions();
 
   return (
     <MerchantTab.Navigator
@@ -308,6 +315,7 @@ function MerchantTabs() {
 
 function ProcessorTabs() {
   const unreadCount = useUnreadNotificationCount();
+  const sharedTabScreenOptions = useSharedTabScreenOptions();
 
   return (
     <ProcessorTab.Navigator
@@ -370,6 +378,7 @@ function ProcessorTabs() {
 }
 
 function AdminTabs() {
+  const sharedTabScreenOptions = useSharedTabScreenOptions();
   return (
     <AdminTab.Navigator
       screenOptions={{

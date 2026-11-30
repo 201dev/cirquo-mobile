@@ -137,7 +137,7 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <ScreenScrollView contentContainerStyle={styles.container}>
+    <ScreenScrollView safeTop contentContainerStyle={styles.container}>
       <View style={styles.topBar}>
         <AppLogo size={26} />
         <View style={styles.topActions}>

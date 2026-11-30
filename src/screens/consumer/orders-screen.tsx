@@ -175,7 +175,7 @@ function OrdersBody() {
 
 export default function OrdersScreen() {
   return (
-    <ScreenScrollView>
+    <ScreenScrollView safeTop>
       <PageHeader
         title="Pesananmu"
         description="Bayar reservasi sebelum waktunya habis, lalu ambil langsung di merchant. Kode pickup ada di detail pesanan."

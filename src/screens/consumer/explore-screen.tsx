@@ -14,6 +14,7 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from 'convex/react';
 import { WebView } from 'react-native-webview';
 import {
@@ -42,7 +43,7 @@ import {
 } from '@/components/ui/primitives';
 import { useCurrentLocation } from '@/features/discovery/use-current-location';
 import { isConvexConfigured } from '@/lib/convex';
-import { toRescueItemPreview } from '@/lib/discovery';
+import { DIETARY_OPTIONS as SHARED_DIETARY_OPTIONS, toRescueItemPreview } from '@/lib/discovery';
 import { formatDistance, formatIdr, formatPickupWindow } from '@/lib/format';
 import type { MaterialType } from '@/lib/pricing';
 import {
@@ -84,9 +85,7 @@ const PICKUP_OPTIONS = [
 
 const DIETARY_OPTIONS = [
   { value: 'all', label: 'Semua preferensi' },
-  { value: 'Vegetarian', label: 'Vegetarian' },
-  { value: 'Vegan', label: 'Vegan' },
-  { value: 'Tanpa babi', label: 'Tanpa babi' },
+  ...SHARED_DIETARY_OPTIONS,
 ] as const;
 
 const DIETARY_NOTICE =
@@ -180,6 +179,7 @@ try {
 function ExploreConnectedScreen() {
   const route = useRoute<RouteProp<ConsumerTabParamList, 'Explore'>>();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const initialParams: ExploreParams = route.params ?? {};
 
   const [query, setQuery] = useState(initialParams.q ?? '');
@@ -300,7 +300,7 @@ function ExploreConnectedScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topControls}>
+      <View style={[styles.topControls, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLine}>
           <PageHeader title="Jelajah Rescue Item" />
           <LocationChip />
@@ -632,9 +632,10 @@ function ExploreConnectedScreen() {
 }
 
 export default function ExploreScreen() {
+  const insets = useSafeAreaInsets();
   if (!isConvexConfigured) {
     return (
-      <View style={[styles.screen, { padding: 16 }]}>
+      <View style={[styles.screen, { padding: 16, paddingTop: insets.top + 16 }]}>
         <PageHeader title="Jelajah Rescue Item" />
         <BackendRequiredNotice />
       </View>
