@@ -1,4 +1,8 @@
+const fs = require('fs');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+
+// Resolve Windows subst/symlink drives so Metro's watcher matches Node realpaths.
+const projectRoot = fs.realpathSync.native(__dirname);
 
 /**
  * Metro configuration
@@ -6,6 +10,8 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-const config = {};
+const config = {
+  watchFolders: projectRoot === __dirname ? [] : [__dirname],
+};
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+module.exports = mergeConfig(getDefaultConfig(projectRoot), config);
