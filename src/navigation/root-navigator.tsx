@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BarChart3,
   Bell,
+  Bike,
   BookOpenCheck,
   CircleUserRound,
   Compass,
@@ -24,6 +25,7 @@ import {
   Leaf,
   LogIn,
   LogOut,
+  Navigation,
   PackageCheck,
   Recycle,
   Settings2,
@@ -39,6 +41,7 @@ import { useUnreadNotificationCount } from '@/features/notifications/use-unread-
 import type {
   AdminTabParamList,
   ConsumerTabParamList,
+  DriverTabParamList,
   MerchantTabParamList,
   ProcessorTabParamList,
   RootStackParamList,
@@ -46,7 +49,6 @@ import type {
 import { colors, radius } from '@/theme/tokens';
 
 // Screens
-import WelcomeScreen from '@/screens/public/welcome-screen';
 import AboutScreen from '@/screens/public/about-screen';
 import LoginScreen from '@/screens/auth/login-screen';
 import RegisterScreen from '@/screens/auth/register-screen';
@@ -87,10 +89,15 @@ import {
 import AdminLedgerScreen from '@/screens/admin/ledger-screen';
 import AdminOperationsScreen from '@/screens/admin/operations-screen';
 
+import DriverOrdersScreen from '@/screens/driver/orders-screen';
+import DriverActiveDeliveryScreen from '@/screens/driver/active-delivery-screen';
+import DriverHistoryScreen from '@/screens/driver/history-screen';
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const ConsumerTab = createBottomTabNavigator<ConsumerTabParamList>();
 const MerchantTab = createBottomTabNavigator<MerchantTabParamList>();
 const ProcessorTab = createBottomTabNavigator<ProcessorTabParamList>();
+const DriverTab = createBottomTabNavigator<DriverTabParamList>();
 const AdminTab = createBottomTabNavigator<AdminTabParamList>();
 
 const navTheme = {
@@ -377,6 +384,50 @@ function ProcessorTabs() {
   );
 }
 
+function DriverTabs() {
+  const sharedTabScreenOptions = useSharedTabScreenOptions();
+
+  return (
+    <DriverTab.Navigator
+      screenOptions={{
+        ...sharedTabScreenOptions,
+        headerStyle: { backgroundColor: colors.card },
+        headerShadowVisible: false,
+        headerTitle: '',
+        headerLeft: () => <OperatorHeaderLeft roleLabel="Driver" />,
+        headerRight: () => <OperatorHeaderRight showBell />,
+      }}
+    >
+      <DriverTab.Screen
+        name="DriverOrders"
+        component={DriverOrdersScreen}
+        options={{
+          title: 'Ambil Order',
+          tabBarIcon: ({ color, size }) => <Bike size={size} color={color} />,
+        }}
+      />
+      <DriverTab.Screen
+        name="DriverActive"
+        component={DriverActiveDeliveryScreen}
+        options={{
+          title: 'Antar Aktif',
+          tabBarIcon: ({ color, size }) => (
+            <Navigation size={size} color={color} />
+          ),
+        }}
+      />
+      <DriverTab.Screen
+        name="DriverHistory"
+        component={DriverHistoryScreen}
+        options={{
+          title: 'Riwayat',
+          tabBarIcon: ({ color, size }) => <History size={size} color={color} />,
+        }}
+      />
+    </DriverTab.Navigator>
+  );
+}
+
 function AdminTabs() {
   const sharedTabScreenOptions = useSharedTabScreenOptions();
   return (
@@ -470,6 +521,12 @@ export function RootNavigator() {
     } else {
       initialRouteName = 'ProcessorMain';
     }
+  } else if (user?.role === 'driver') {
+    if (!user.profile || user.profile.verificationStatus !== 'verified') {
+      initialRouteName = 'PendingVerification';
+    } else {
+      initialRouteName = 'DriverMain';
+    }
   } else if (user?.role === 'admin') {
     initialRouteName = 'AdminMain';
   }
@@ -493,11 +550,6 @@ export function RootNavigator() {
         <Stack.Screen
           name="ConsumerMain"
           component={ConsumerTabs}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="Welcome"
-          component={WelcomeScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
@@ -591,6 +643,13 @@ export function RootNavigator() {
           name="RecoveryDetail"
           component={RecoveryDetailScreen}
           options={{ title: 'Detail Batch Recovery' }}
+        />
+
+        {/* Driver Shell */}
+        <Stack.Screen
+          name="DriverMain"
+          component={DriverTabs}
+          options={{ headerShown: false }}
         />
 
         {/* Admin Shell */}

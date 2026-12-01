@@ -13,6 +13,7 @@ import type * as auth from "../auth.js";
 import type * as authInternal from "../authInternal.js";
 import type * as authNode from "../authNode.js";
 import type * as crons from "../crons.js";
+import type * as deliveries from "../deliveries.js";
 import type * as discovery from "../discovery.js";
 import type * as http from "../http.js";
 import type * as impact from "../impact.js";
@@ -32,6 +33,7 @@ import type * as orders from "../orders.js";
 import type * as payments from "../payments.js";
 import type * as processors from "../processors.js";
 import type * as recoveryBatches from "../recoveryBatches.js";
+import type * as seed from "../seed.js";
 import type * as surplusItems from "../surplusItems.js";
 import type * as users from "../users.js";
 
@@ -47,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   authInternal: typeof authInternal;
   authNode: typeof authNode;
   crons: typeof crons;
+  deliveries: typeof deliveries;
   discovery: typeof discovery;
   http: typeof http;
   impact: typeof impact;
@@ -66,6 +69,7 @@ declare const fullApi: ApiFromModules<{
   payments: typeof payments;
   processors: typeof processors;
   recoveryBatches: typeof recoveryBatches;
+  seed: typeof seed;
   surplusItems: typeof surplusItems;
   users: typeof users;
 }>;

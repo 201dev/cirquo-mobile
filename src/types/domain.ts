@@ -1,4 +1,4 @@
-export type UserRole = 'consumer' | 'merchant' | 'processor' | 'admin';
+export type UserRole = 'consumer' | 'merchant' | 'processor' | 'driver' | 'admin';
 
 export type RescueItemStatus =
   | 'draft'

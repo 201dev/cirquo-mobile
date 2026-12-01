@@ -32,10 +32,13 @@ export const FACILITY_TYPE_LABELS: Record<string, string> = {
  * inventing a facility type nobody entered.
  */
 export function partnerTypeLabel(partner: {
-  kind: "merchant" | "processor";
+  kind: "merchant" | "processor" | "driver";
   businessType: string | null;
   facilityType: string | null;
 }): string {
+  if (partner.kind === "driver") {
+    return "Driver Pengantar";
+  }
   if (partner.kind === "merchant") {
     const label = partner.businessType
       ? BUSINESS_TYPE_LABELS[partner.businessType]

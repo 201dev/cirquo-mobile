@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMutation } from 'convex/react';
+import { useAction, useMutation } from 'convex/react';
 import {
   Bell,
   ChevronRight,
   Info,
+  KeyRound,
   LogOut,
   MapPin,
   UserRound,
@@ -23,6 +24,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { getDeviceCoordinates } from '@/features/discovery/use-current-location';
 import { useUnreadNotificationCount } from '@/features/notifications/use-unread-notifications';
+import { getErrorMessage } from '@/lib/errors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius } from '@/theme/tokens';
 
@@ -32,10 +34,32 @@ export default function ConsumerProfileScreen() {
   const { user, logout, sessionToken } = useAuth();
   const unreadCount = useUnreadNotificationCount();
   const updateLocation = useMutation(api.users.updateConsumerLocation);
+  const changePassword = useAction(api.auth.changePassword);
 
   const [city, setCity] = useState('');
   const [savingLocation, setSavingLocation] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleChangePassword = async () => {
+    if (!sessionToken || !currentPassword || !newPassword) {
+      toast.error('Isi kata sandi saat ini dan kata sandi baru.');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      await changePassword({ sessionToken, currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      toast.success('Kata sandi berhasil diperbarui.');
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Gagal mengubah kata sandi.'));
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   const handleSaveLocation = async () => {
     setSavingLocation(true);
@@ -115,7 +139,7 @@ export default function ConsumerProfileScreen() {
           <AppInput
             value={city}
             onChangeText={setCity}
-            placeholder="Kota (mis. Semarang)"
+            placeholder="Kota (mis. Surabaya)"
           />
           <AppButton
             loading={savingLocation}
@@ -129,6 +153,40 @@ export default function ConsumerProfileScreen() {
           />
         </AppCard>
       )}
+
+      {user ? (
+        <AppCard style={{ marginTop: 16, gap: 10 }}>
+          <Text style={styles.cardTitle}>Ubah kata sandi</Text>
+          <Text style={styles.cardSub}>
+            Minimal 10 karakter dengan kombinasi huruf dan angka.
+          </Text>
+          <AppInput
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+            placeholder="Kata sandi saat ini"
+            secureTextEntry
+            autoCapitalize="none"
+          />
+          <AppInput
+            value={newPassword}
+            onChangeText={setNewPassword}
+            placeholder="Kata sandi baru"
+            secureTextEntry
+            autoCapitalize="none"
+          />
+          <AppButton
+            variant="outline"
+            loading={changingPassword}
+            title={changingPassword ? 'Menyimpan...' : 'Perbarui kata sandi'}
+            leftIcon={
+              !changingPassword ? (
+                <KeyRound size={16} color={colors.foreground} />
+              ) : undefined
+            }
+            onPress={() => void handleChangePassword()}
+          />
+        </AppCard>
+      ) : null}
 
       <AppCard style={{ marginTop: 16, padding: 0, overflow: 'hidden' }}>
         {user ? (

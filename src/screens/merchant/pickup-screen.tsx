@@ -139,6 +139,9 @@ export default function MerchantPickupScreen() {
                       <UserRound size={14} color={colors.mutedForeground} />
                       <Text style={styles.consumerName}>
                         {order.consumerName}
+                        {order.fulfillmentMode === 'delivery'
+                          ? ' · Diantar Driver'
+                          : ''}
                       </Text>
                     </View>
                   </View>

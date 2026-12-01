@@ -2,10 +2,16 @@ import { v, ConvexError } from 'convex/values'
 import { internalMutation, mutation, query } from './_generated/server'
 import type { Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
+import { fulfillmentMode } from './schema'
 import { requireRole, requireVerifiedMerchant } from './lib/guards'
 import { recordLedgerEvent } from './lib/ledger'
 import { internal } from './_generated/api'
 import { createNotification } from './lib/notifications'
+import {
+  BASE_DELIVERY_FEE_IDR,
+  calculateDeliveryFeeIdr,
+} from '../src/lib/delivery-routing'
+import { calculateHaversineDistanceMeters } from '../src/lib/geo'
 
 const PAYMENT_HOLD_MS = 15 * 60 * 1000
 const PICKUP_CODE_PATTERN = /^\d{6}$/
@@ -98,15 +104,46 @@ export const reserve = mutation({
   args: {
     surplusItemId: v.id('surplusItems'),
     quantity: v.number(),
+    fulfillmentMode: v.optional(fulfillmentMode),
+    deliveryAddress: v.optional(v.string()),
+    deliveryLatitude: v.optional(v.number()),
+    deliveryLongitude: v.optional(v.number()),
     idempotencyKey: v.optional(v.string()),
     sessionToken: v.optional(v.string())
   },
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, args.sessionToken, ['consumer'])
     const now = Date.now()
-    
+    const mode = args.fulfillmentMode ?? 'pickup'
+
     if (args.quantity <= 0 || !Number.isInteger(args.quantity)) {
       throw new ConvexError('Kuantitas tidak valid')
+    }
+
+    let deliveryAddress: string | undefined
+    let deliveryLatitude: number | undefined
+    let deliveryLongitude: number | undefined
+
+    if (mode === 'delivery') {
+      const trimmedAddress = args.deliveryAddress?.trim() ?? ''
+      if (trimmedAddress.length < 2 || trimmedAddress.length > 250) {
+        throw new ConvexError('Alamat pengantaran wajib diisi (2–250 karakter).')
+      }
+      if (
+        args.deliveryLatitude === undefined ||
+        args.deliveryLongitude === undefined ||
+        !Number.isFinite(args.deliveryLatitude) ||
+        !Number.isFinite(args.deliveryLongitude) ||
+        args.deliveryLatitude < -90 ||
+        args.deliveryLatitude > 90 ||
+        args.deliveryLongitude < -180 ||
+        args.deliveryLongitude > 180
+      ) {
+        throw new ConvexError('Koordinat GPS pengantaran tidak valid.')
+      }
+      deliveryAddress = trimmedAddress
+      deliveryLatitude = args.deliveryLatitude
+      deliveryLongitude = args.deliveryLongitude
     }
 
     if (args.idempotencyKey) {
@@ -154,7 +191,27 @@ export const reserve = mutation({
       throw new ConvexError('Merchant tidak terverifikasi')
     }
 
-    const totalPrice = item.currentPrice * args.quantity
+    const foodSubtotal = item.currentPrice * args.quantity
+    let deliveryFeeIdr = 0
+    if (mode === 'delivery') {
+      if (
+        merchant.latitude !== undefined &&
+        merchant.longitude !== undefined &&
+        deliveryLatitude !== undefined &&
+        deliveryLongitude !== undefined
+      ) {
+        const distMeters = calculateHaversineDistanceMeters(
+          merchant.latitude,
+          merchant.longitude,
+          deliveryLatitude,
+          deliveryLongitude,
+        )
+        deliveryFeeIdr = calculateDeliveryFeeIdr(distMeters)
+      } else {
+        deliveryFeeIdr = BASE_DELIVERY_FEE_IDR
+      }
+    }
+    const totalPrice = foodSubtotal + deliveryFeeIdr
     const originalPriceSnapshot = item.originalPrice
     const rescuedWeightGrams = item.weightPerItemGrams * args.quantity
     
@@ -176,6 +233,11 @@ export const reserve = mutation({
       rescuedWeightGrams,
       pickupCode,
       status: 'reserved',
+      fulfillmentMode: mode,
+      deliveryFeeIdr,
+      deliveryAddress,
+      deliveryLatitude,
+      deliveryLongitude,
       paymentHoldExpiresAt,
       idempotencyKey: args.idempotencyKey,
       createdAt: now,
@@ -318,6 +380,11 @@ export const listMine = query({
           paymentHoldExpiresAt: order.paymentHoldExpiresAt,
           createdAt: order.createdAt,
           pickedUpAt: order.pickedUpAt,
+          fulfillmentMode: order.fulfillmentMode ?? 'pickup',
+          deliveryFeeIdr: order.deliveryFeeIdr ?? 0,
+          deliveryStatus: order.deliveryStatus,
+          deliveryAddress: order.deliveryAddress,
+          deliveredAt: order.deliveredAt,
           refundStatus: payment?.refundStatus,
           // Explicitly NOT returning pickupCode here
         }
@@ -360,6 +427,9 @@ export const listForMerchant = query({
           pickupStartAt: item.pickupStartAt,
           pickupEndAt: item.pickupEndAt,
           createdAt: order.createdAt,
+          fulfillmentMode: order.fulfillmentMode ?? 'pickup',
+          deliveryFeeIdr: order.deliveryFeeIdr ?? 0,
+          deliveryStatus: order.deliveryStatus,
           // pickupCode is intentionally never projected to Merchant clients.
         }
       }))
@@ -376,9 +446,15 @@ export const confirmPickup = mutation({
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, args.sessionToken, ['merchant'])
     const merchant = await requireVerifiedMerchant(ctx, user)
-    const { item } = await getPickupContext(ctx, args.orderId)
+    const { order, item } = await getPickupContext(ctx, args.orderId)
     if (item.merchantId !== merchant._id) {
       failPickup('FORBIDDEN', 'Pesanan ini bukan milik Merchant Anda.')
+    }
+    if (order.fulfillmentMode === 'delivery') {
+      failPickup(
+        'DELIVERY_ORDER',
+        'Pesanan ini diantar oleh Driver. Penyelesaian dilakukan saat pesanan tiba di konsumen.',
+      )
     }
 
     return completePickup(ctx, {
@@ -444,8 +520,18 @@ export const get = query({
       itemName: item.name,
       merchantName: merchant.name,
       merchantAddress: merchant.address,
+      merchantLatitude: merchant.latitude,
+      merchantLongitude: merchant.longitude,
       totalPrice: order.totalPrice,
       status: order.status,
+      fulfillmentMode: order.fulfillmentMode ?? 'pickup',
+      deliveryFeeIdr: order.deliveryFeeIdr ?? 0,
+      deliveryStatus: order.deliveryStatus,
+      deliveryAddress: order.deliveryAddress,
+      deliveryLatitude: order.deliveryLatitude,
+      deliveryLongitude: order.deliveryLongitude,
+      deliveryBatchId: order.deliveryBatchId,
+      deliveredAt: order.deliveredAt,
       quantity: order.quantity,
       rescuedWeightGrams: order.rescuedWeightGrams,
       materialType: item.materialType,
@@ -456,8 +542,11 @@ export const get = query({
       createdAt: order.createdAt,
       pickedUpAt: order.pickedUpAt,
       refundStatus: payment?.refundStatus,
-      // Only reveal pickupCode if paid
-      pickupCode: order.status === 'paid' ? order.pickupCode : undefined,
+      // Only reveal pickupCode for self-pickup orders when paid
+      pickupCode:
+        order.status === 'paid' && order.fulfillmentMode !== 'delivery'
+          ? order.pickupCode
+          : undefined,
     }
   }
 })

@@ -91,6 +91,19 @@ function OrderCard({ order }: { order: ConsumerOrderSummary }) {
         </View>
       ) : null}
 
+      {order.status === 'paid' && order.fulfillmentMode === 'delivery' ? (
+        <View style={styles.infoBanner}>
+          <Text style={styles.infoBannerText}>
+            Pengantaran Driver ·{' '}
+            {order.deliveryStatus === 'picked_up_by_driver'
+              ? 'Makanan sedang diantar ke lokasimu'
+              : order.deliveryStatus === 'assigned'
+                ? 'Driver sedang menjemput pesanan di merchant'
+                : 'Menunggu driver mengambil batch pengantaran'}
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.footerRow}>
         <Text style={styles.price}>{formatIdr(order.totalPrice)}</Text>
         {needsPayment ? (
@@ -98,6 +111,13 @@ function OrderCard({ order }: { order: ConsumerOrderSummary }) {
             size="sm"
             title="Bayar sekarang"
             onPress={() => navigation.navigate('Checkout', { orderId: order._id })}
+          />
+        ) : order.status === 'paid' && order.fulfillmentMode === 'delivery' ? (
+          <AppButton
+            size="sm"
+            title="Lacak GPS"
+            rightIcon={<ArrowRight size={14} color={colors.white} />}
+            onPress={() => navigation.navigate('OrderDetail', { id: order._id })}
           />
         ) : (
           <AppButton

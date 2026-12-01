@@ -18,9 +18,17 @@ import {
 import { groupOrdersByActivity } from '@/lib/orders';
 import { rankEligibleProcessors } from '@/lib/routing';
 import { intakeResult, outcomeResult } from '@/lib/recovery';
-import { reviewReasonError } from '@/lib/admin-review';
+import { reviewReasonError, partnerTypeLabel } from '@/lib/admin-review';
 import { parseHrefToRoute } from '@/navigation/types';
 import { generateIdempotencyKey } from '@/lib/uuid';
+import {
+  BASE_DELIVERY_FEE_IDR,
+  buildBatchedRoute,
+  calculateDeliveryFeeIdr,
+  estimateEtaMinutes,
+  MAX_DELIVERY_FEE_IDR,
+  summarizeConsumerProgress,
+} from '@/lib/delivery-routing';
 
 describe('Cirquo mobile migrated domain logic', () => {
   test('Dynamic Rescue Pricing respects floor price and urgency', () => {
@@ -188,5 +196,107 @@ describe('Cirquo mobile migrated domain logic', () => {
     expect(generateIdempotencyKey()).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
+    expect(parseHrefToRoute('/driver/active', 'driver')).toEqual({
+      name: 'DriverMain',
+      params: { screen: 'DriverActive' },
+    });
+    expect(parseHrefToRoute('/unknown', 'driver')).toEqual({
+      name: 'DriverMain',
+    });
+  });
+
+  test('Batched multi-stop delivery route visits pickups first then dropoffs nearest-first', () => {
+    const driverStart = { latitude: -7.05, longitude: 110.44 };
+    const stops = buildBatchedRoute(driverStart, [
+      {
+        orderId: 'order_far_merchant',
+        merchantName: 'Bakery Jauh',
+        merchantAddress: 'Simpang Lima',
+        merchantLatitude: -6.99,
+        merchantLongitude: 110.42,
+        consumerName: 'Budi',
+        deliveryAddress: 'Tembalang',
+        deliveryLatitude: -7.055,
+        deliveryLongitude: 110.445,
+      },
+      {
+        orderId: 'order_near_merchant',
+        merchantName: 'Warung Dekat',
+        merchantAddress: 'Bulusan',
+        merchantLatitude: -7.052,
+        merchantLongitude: 110.441,
+        consumerName: 'Ani',
+        deliveryAddress: 'Banyumanik',
+        deliveryLatitude: -7.01,
+        deliveryLongitude: 110.425,
+      },
+    ]);
+
+    expect(stops.map((s) => `${s.kind}:${s.orderId}`)).toEqual([
+      'pickup:order_near_merchant',
+      'pickup:order_far_merchant',
+      'dropoff:order_near_merchant',
+      'dropoff:order_far_merchant',
+    ]);
+
+    // Consumer progress before any pickup
+    const beforePickup = summarizeConsumerProgress(
+      'order_far_merchant',
+      stops,
+      driverStart,
+    );
+    expect(beforePickup.isPickedUp).toBe(false);
+    expect(beforePickup.stopsAhead).toBe(3);
+    expect(beforePickup.etaMinutes).toBeGreaterThanOrEqual(1);
+
+    // Complete both pickups -> Budi still has 1 stop ahead (Ani's dropoff)
+    const afterPickups = stops.map((s) =>
+      s.kind === 'pickup' ? { ...s, status: 'completed' as const } : s,
+    );
+    const inTransitBatch = summarizeConsumerProgress(
+      'order_far_merchant',
+      afterPickups,
+      { latitude: -6.99, longitude: 110.42 },
+    );
+    expect(inTransitBatch.isPickedUp).toBe(true);
+    expect(inTransitBatch.stopsAhead).toBe(1);
+    expect(inTransitBatch.statusHeadline).toContain('1 titik lagi');
+
+    // Complete Ani's dropoff -> Budi is next
+    const headingToBudi = afterPickups.map((s) =>
+      s.orderId === 'order_near_merchant'
+        ? { ...s, status: 'completed' as const }
+        : s,
+    );
+    const nextUp = summarizeConsumerProgress(
+      'order_far_merchant',
+      headingToBudi,
+      { latitude: -7.01, longitude: 110.425 },
+    );
+    expect(nextUp.stopsAhead).toBe(0);
+    expect(nextUp.isDelivered).toBe(false);
+    expect(estimateEtaMinutes(nextUp.remainingDistanceMeters ?? 0)).toBeGreaterThan(0);
+
+    // Complete Budi's dropoff -> delivered
+    const allDone = headingToBudi.map((s) => ({
+      ...s,
+      status: 'completed' as const,
+    }));
+    const finished = summarizeConsumerProgress(
+      'order_far_merchant',
+      allDone,
+      { latitude: -7.055, longitude: 110.445 },
+    );
+    expect(finished.isDelivered).toBe(true);
+    expect(finished.etaMinutes).toBe(0);
+
+    // GoFood-Hemat tiered delivery fee & driver partner label
+    expect(calculateDeliveryFeeIdr(1_500)).toBe(BASE_DELIVERY_FEE_IDR);
+    expect(calculateDeliveryFeeIdr(3_000)).toBe(BASE_DELIVERY_FEE_IDR);
+    expect(calculateDeliveryFeeIdr(4_200)).toBe(7_000);
+    expect(calculateDeliveryFeeIdr(25_000)).toBe(MAX_DELIVERY_FEE_IDR);
+    expect(
+      partnerTypeLabel({ kind: 'driver', businessType: null, facilityType: null }),
+    ).toBe('Driver Pengantar');
   });
 });

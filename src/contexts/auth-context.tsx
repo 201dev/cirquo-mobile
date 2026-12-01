@@ -28,13 +28,20 @@ type Profile =
       verificationStatus: VerificationStatus;
       rejectionReason?: string;
     }
+  | {
+      id: Id<'drivers'>;
+      type: 'driver';
+      name: string;
+      verificationStatus: VerificationStatus;
+      rejectionReason?: string;
+    }
   | null;
 
 export type AuthUser = {
   _id: Id<'users'>;
   name: string;
   email: string;
-  role: 'consumer' | 'merchant' | 'processor' | 'admin';
+  role: 'consumer' | 'merchant' | 'processor' | 'driver' | 'admin';
   phone?: string;
   status: 'active' | 'suspended';
   createdAt: number;

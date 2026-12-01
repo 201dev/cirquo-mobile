@@ -4,9 +4,10 @@ export const registrationRole = v.union(
   v.literal('consumer'),
   v.literal('merchant'),
   v.literal('processor'),
+  v.literal('driver'),
 )
 
-export type RegistrationRole = 'consumer' | 'merchant' | 'processor'
+export type RegistrationRole = 'consumer' | 'merchant' | 'processor' | 'driver'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

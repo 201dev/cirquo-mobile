@@ -15,12 +15,12 @@ export interface CurrentLocation {
 }
 
 const FALLBACK = {
-  latitude: -7.052,
-  longitude: 110.44,
-  label: 'Tembalang, Semarang',
+  latitude: -7.2823,
+  longitude: 112.7949,
+  label: 'Keputih, Sukolilo, Surabaya',
 } as const;
 
-const CACHE_KEY = 'cirquo.location.v1';
+const CACHE_KEY = 'cirquo.location.v2';
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 let state: CurrentLocation = {
@@ -82,17 +82,22 @@ async function writeCache(location: CurrentLocation) {
 export async function requestLocationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
     try {
-      const granted = await PermissionsAndroid.request(
+      const [fineGranted, coarseGranted] = await Promise.all([
+        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION),
+        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION),
+      ]);
+      if (fineGranted || coarseGranted) return true;
+
+      const results = await PermissionsAndroid.requestMultiple([
         PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-        {
-          title: 'Izin Lokasi Cirquo',
-          message:
-            'Cirquo memerlukan lokasi perangkat untuk menghitung jarak pickup dan menampilkan Rescue Item terdekat.',
-          buttonPositive: 'Izinkan',
-          buttonNegative: 'Nanti',
-        },
+        PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+      ]);
+      return (
+        results[PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION] ===
+          PermissionsAndroid.RESULTS.GRANTED ||
+        results[PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION] ===
+          PermissionsAndroid.RESULTS.GRANTED
       );
-      return granted === PermissionsAndroid.RESULTS.GRANTED;
     } catch {
       return false;
     }
@@ -100,24 +105,45 @@ export async function requestLocationPermission(): Promise<boolean> {
   return true;
 }
 
-export function getDeviceCoordinates(): Promise<{ latitude: number; longitude: number }> {
+function getPositionOnce(
+  enableHighAccuracy: boolean,
+  timeout: number,
+  maximumAge: number,
+): Promise<{ latitude: number; longitude: number; accuracy?: number }> {
   return new Promise((resolve, reject) => {
-    void requestLocationPermission().then((granted) => {
-      if (!granted) {
-        reject(new Error('PERMISSION_DENIED'));
-        return;
-      }
-      Geolocation.getCurrentPosition(
-        ({ coords }) => {
-          resolve({ latitude: coords.latitude, longitude: coords.longitude });
-        },
-        (error) => {
-          reject(error);
-        },
-        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
-      );
-    });
+    Geolocation.getCurrentPosition(
+      ({ coords }) => {
+        resolve({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+        });
+      },
+      (error) => reject(error),
+      { enableHighAccuracy, timeout, maximumAge },
+    );
   });
+}
+
+/**
+ * Tries fast network/fused location when GPS satellite lock times out indoors
+ * (common inside campus/dorm buildings on Android).
+ */
+export async function getDeviceCoordinates(): Promise<{
+  latitude: number;
+  longitude: number;
+}> {
+  const granted = await requestLocationPermission();
+  if (!granted) {
+    throw new Error('PERMISSION_DENIED');
+  }
+  try {
+    const high = await getPositionOnce(true, 6_000, 30_000);
+    return { latitude: high.latitude, longitude: high.longitude };
+  } catch {
+    const network = await getPositionOnce(false, 12_000, 120_000);
+    return { latitude: network.latitude, longitude: network.longitude };
+  }
 }
 
 async function fetchLabel(
@@ -182,40 +208,54 @@ async function resolveLocation() {
     return;
   }
 
-  Geolocation.getCurrentPosition(
-    ({ coords }) => {
+  const applyFix = (latitude: number, longitude: number) => {
+    if (controller.signal.aborted) return;
+    setState({
+      latitude,
+      longitude,
+      label: state.isFallback ? 'Lokasi kamu' : state.label,
+      isFallback: false,
+      status: 'ready',
+    });
+    void fetchLabel(latitude, longitude, controller.signal).then((label) => {
       if (controller.signal.aborted) return;
-      const { latitude, longitude } = coords;
-      setState({
+      const next: CurrentLocation = {
         latitude,
         longitude,
-        label: state.isFallback ? 'Lokasi kamu' : state.label,
+        label: label ?? 'Lokasi kamu',
         isFallback: false,
         status: 'ready',
-      });
-      void fetchLabel(latitude, longitude, controller.signal).then((label) => {
-        if (controller.signal.aborted) return;
-        const next: CurrentLocation = {
-          latitude,
-          longitude,
-          label: label ?? 'Lokasi kamu',
-          isFallback: false,
-          status: 'ready',
-        };
-        setState(next);
-        void writeCache(next);
-      });
-    },
-    (error) => {
-      if (controller.signal.aborted) return;
+      };
+      setState(next);
+      void writeCache(next);
+    });
+  };
+
+  // Try fast network/fused location first so indoor campus devices lock immediately,
+  // then try high-accuracy GPS to refine coordinates.
+  let gotAnyFix = false;
+  try {
+    const fast = await getPositionOnce(false, 8_000, 120_000);
+    gotAnyFix = true;
+    applyFix(fast.latitude, fast.longitude);
+  } catch {
+    // Fall through to high-accuracy GPS attempt.
+  }
+
+  try {
+    const accurate = await getPositionOnce(true, 10_000, 30_000);
+    gotAnyFix = true;
+    applyFix(accurate.latitude, accurate.longitude);
+  } catch (err) {
+    if (!gotAnyFix && !controller.signal.aborted) {
+      const code = (err as { code?: number } | null)?.code;
       setState({
         ...FALLBACK,
         isFallback: true,
-        status: error.code === 1 ? 'denied' : 'unsupported',
+        status: code === 1 ? 'denied' : 'unsupported',
       });
-    },
-    { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
-  );
+    }
+  }
 }
 
 let started = false;

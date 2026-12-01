@@ -113,3 +113,19 @@ export async function requireVerifiedProcessor(
   }
   return processor
 }
+
+export async function requireVerifiedDriver(
+  ctx: AuthCtx,
+  user: AuthedUser,
+): Promise<Doc<'drivers'>> {
+  const driver = await ctx.db
+    .query('drivers')
+    .withIndex('by_owner', (q) => q.eq('ownerId', user._id))
+    .unique()
+
+  if (!driver) fail('NOT_VERIFIED', 'Profil Driver belum tersedia.')
+  if (driver.verificationStatus !== 'verified') {
+    fail('NOT_VERIFIED', 'Akun Driver menunggu verifikasi Admin.')
+  }
+  return driver
+}

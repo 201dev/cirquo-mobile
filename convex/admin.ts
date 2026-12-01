@@ -137,16 +137,16 @@ async function moderateItem(ctx: MutationCtx, input: {
   return { moderatedWeightGrams: physicalUnresolvedGrams, ordersRefunded, batchesCancelled: cancellable.length }
 }
 
-const partnerKind = v.union(v.literal('merchant'), v.literal('processor'))
+const partnerKind = v.union(v.literal('merchant'), v.literal('processor'), v.literal('driver'))
 
 const partnerRow = v.object({
-  kind: v.union(v.literal('merchant'), v.literal('processor')),
-  entityId: v.union(v.id('merchants'), v.id('processors')), ownerId: v.id('users'), ownerName: v.string(), ownerEmail: v.string(),
+  kind: partnerKind,
+  entityId: v.union(v.id('merchants'), v.id('processors'), v.id('drivers')), ownerId: v.id('users'), ownerName: v.string(), ownerEmail: v.string(),
   name: v.string(), city: v.union(v.string(), v.null()), address: v.union(v.string(), v.null()), latitude: v.union(v.number(), v.null()), longitude: v.union(v.number(), v.null()), verificationStatus: v.string(),
   businessType: v.union(v.string(), v.null()), facilityType: v.union(v.string(), v.null()), acceptedMaterialTypes: v.array(materialType), dailyCapacityGrams: v.union(v.number(), v.null()), maxPickupRadiusMeters: v.union(v.number(), v.null()), outputTypes: v.array(outputType), operatingHoursStart: v.union(v.number(), v.null()), operatingHoursEnd: v.union(v.number(), v.null()), profileComplete: v.boolean(), rejectionReason: v.union(v.string(), v.null()), verificationNote: v.union(v.string(), v.null()), createdAt: v.number(),
 })
 
-type PartnerKind = 'merchant' | 'processor'
+type PartnerKind = 'merchant' | 'processor' | 'driver'
 type PartnerStatus = Doc<'merchants'>['verificationStatus']
 
 function queryLimit(value: number | undefined): number {
@@ -177,25 +177,30 @@ function processorProfileComplete(processor: Doc<'processors'>): boolean {
 }
 
 async function partnerRows(ctx: Parameters<typeof requireRole>[0], input: { statuses: readonly PartnerStatus[]; kind?: PartnerKind; city?: string; limit?: number }): Promise<Array<{
-  kind: 'merchant' | 'processor'; entityId: Id<'merchants'> | Id<'processors'>; ownerId: Id<'users'>; ownerName: string; ownerEmail: string;
+  kind: PartnerKind; entityId: Id<'merchants'> | Id<'processors'> | Id<'drivers'>; ownerId: Id<'users'>; ownerName: string; ownerEmail: string;
   name: string; city: string | null; address: string | null; latitude: number | null; longitude: number | null; verificationStatus: string;
   businessType: string | null; facilityType: string | null; acceptedMaterialTypes: NonNullable<Doc<'processors'>['acceptedMaterialTypes']>; dailyCapacityGrams: number | null; maxPickupRadiusMeters: number | null; outputTypes: NonNullable<Doc<'processors'>['outputTypes']>; operatingHoursStart: number | null; operatingHoursEnd: number | null; profileComplete: boolean; rejectionReason: string | null; verificationNote: string | null; createdAt: number;
 }>> {
   const city = queryCity(input.city)
   const limit = queryLimit(input.limit)
-  const [merchantGroups, processorGroups] = await Promise.all([
-    input.kind === 'processor' ? Promise.resolve([]) : Promise.all(input.statuses.map((status) => city
+  const [merchantGroups, processorGroups, driverGroups] = await Promise.all([
+    input.kind && input.kind !== 'merchant' ? Promise.resolve([]) : Promise.all(input.statuses.map((status) => city
       ? ctx.db.query('merchants').withIndex('by_verification_and_city', (index) => index.eq('verificationStatus', status).eq('city', city)).take(limit)
       : ctx.db.query('merchants').withIndex('by_verification', (index) => index.eq('verificationStatus', status)).take(limit))),
-    input.kind === 'merchant' ? Promise.resolve([]) : Promise.all(input.statuses.map((status) => city
+    input.kind && input.kind !== 'processor' ? Promise.resolve([]) : Promise.all(input.statuses.map((status) => city
       ? ctx.db.query('processors').withIndex('by_verification_and_city', (index) => index.eq('verificationStatus', status).eq('city', city)).take(limit)
       : ctx.db.query('processors').withIndex('by_verification', (index) => index.eq('verificationStatus', status)).take(limit))),
+    input.kind && input.kind !== 'driver' ? Promise.resolve([]) : Promise.all(input.statuses.map((status) => city
+      ? ctx.db.query('drivers').withIndex('by_verification_and_city', (index) => index.eq('verificationStatus', status).eq('city', city)).take(limit)
+      : ctx.db.query('drivers').withIndex('by_verification', (index) => index.eq('verificationStatus', status)).take(limit))),
   ])
   const merchants = merchantGroups.flat()
   const processors = processorGroups.flat()
+  const drivers = driverGroups.flat()
   return (await Promise.all([
     ...merchants.map(async (profile) => { const owner = await ctx.db.get(profile.ownerId); return { kind: 'merchant' as const, entityId: profile._id, ownerId: profile.ownerId, ownerName: owner?.name ?? 'Akun tidak ditemukan', ownerEmail: owner?.email ?? '', name: profile.name, city: profile.city ?? null, address: profile.address, latitude: profile.latitude ?? null, longitude: profile.longitude ?? null, verificationStatus: profile.verificationStatus, businessType: profile.businessType ?? null, facilityType: null, acceptedMaterialTypes: [], dailyCapacityGrams: null, maxPickupRadiusMeters: null, outputTypes: [], operatingHoursStart: null, operatingHoursEnd: null, profileComplete: Boolean(profile.businessType && profile.city && profile.latitude !== undefined && profile.longitude !== undefined), rejectionReason: profile.rejectionReason ?? null, verificationNote: profile.verificationNote ?? null, createdAt: profile.createdAt } }),
     ...processors.map(async (profile) => { const owner = await ctx.db.get(profile.ownerId); return { kind: 'processor' as const, entityId: profile._id, ownerId: profile.ownerId, ownerName: owner?.name ?? 'Akun tidak ditemukan', ownerEmail: owner?.email ?? '', name: profile.name, city: profile.city ?? null, address: profile.address ?? null, latitude: profile.latitude ?? null, longitude: profile.longitude ?? null, verificationStatus: profile.verificationStatus, businessType: null, facilityType: profile.facilityType ?? null, acceptedMaterialTypes: profile.acceptedMaterialTypes ?? [], dailyCapacityGrams: profile.dailyCapacityGrams ?? null, maxPickupRadiusMeters: profile.maxPickupRadiusMeters ?? null, outputTypes: profile.outputTypes ?? [], operatingHoursStart: profile.operatingHoursStart ?? null, operatingHoursEnd: profile.operatingHoursEnd ?? null, profileComplete: processorProfileComplete(profile), rejectionReason: profile.rejectionReason ?? null, verificationNote: profile.verificationNote ?? null, createdAt: profile.createdAt } }),
+    ...drivers.map(async (profile) => { const owner = await ctx.db.get(profile.ownerId); return { kind: 'driver' as const, entityId: profile._id, ownerId: profile.ownerId, ownerName: owner?.name ?? 'Akun tidak ditemukan', ownerEmail: owner?.email ?? '', name: profile.name, city: profile.city ?? null, address: profile.licensePlate ?? null, latitude: null, longitude: null, verificationStatus: profile.verificationStatus, businessType: null, facilityType: null, acceptedMaterialTypes: [], dailyCapacityGrams: null, maxPickupRadiusMeters: null, outputTypes: [], operatingHoursStart: null, operatingHoursEnd: null, profileComplete: Boolean(profile.name), rejectionReason: profile.rejectionReason ?? null, verificationNote: profile.verificationNote ?? null, createdAt: profile.createdAt } }),
   ])).sort((left, right) => left.createdAt - right.createdAt).slice(0, limit)
 }
 
@@ -252,13 +257,35 @@ export const verifyProcessor = mutation({
   },
 })
 
+export const verifyDriver = mutation({
+  args: { sessionToken: v.optional(v.string()), driverId: v.id('drivers'), note: v.optional(v.string()) },
+  returns: v.object({ driverId: v.id('drivers'), verificationStatus: v.literal('verified'), verifiedAt: v.number() }),
+  handler: async (ctx, args) => {
+    const admin = await requireRole(ctx, args.sessionToken, ['admin'])
+    const reviewNote = note(args.note)
+    const driver = await ctx.db.get(args.driverId)
+    if (!driver) fail('NOT_FOUND', 'Profil Driver tidak ditemukan.')
+    if (driver.verificationStatus === 'verified') fail('ALREADY_RESOLVED', 'Driver sudah terverifikasi.')
+    if (driver.verificationStatus === 'suspended') fail('INVALID_TRANSITION', 'Akun harus direinstatement sebelum diverifikasi kembali.')
+    const verifiedAt = Date.now()
+    await ctx.db.patch(driver._id, { verificationStatus: 'verified', verifiedAt, verificationNote: reviewNote, rejectionReason: undefined })
+    await recordAdminAction(ctx, { adminId: admin._id, action: 'verify_driver', targetUserId: driver.ownerId, targetEntityId: driver._id, previousStatus: driver.verificationStatus, reasonOrNote: reviewNote })
+    await createNotification(ctx, { userId: driver.ownerId, type: 'account_verified', title: 'Driver terverifikasi', body: 'Akun driver disetujui. Kamu sudah dapat mengambil batch pengantaran.', href: '/driver' })
+    return { driverId: driver._id, verificationStatus: 'verified' as const, verifiedAt }
+  },
+})
+
 export const rejectAccount = mutation({
-  args: { sessionToken: v.optional(v.string()), kind: v.union(v.literal('merchant'), v.literal('processor')), entityId: v.union(v.id('merchants'), v.id('processors')), reason: v.string() },
+  args: { sessionToken: v.optional(v.string()), kind: partnerKind, entityId: v.union(v.id('merchants'), v.id('processors'), v.id('drivers')), reason: v.string() },
   returns: v.object({ verificationStatus: v.literal('rejected'), rejectedAt: v.number() }),
   handler: async (ctx, args) => {
     const admin = await requireRole(ctx, args.sessionToken, ['admin'])
     const reason = note(args.reason, true)!
-    const profile = args.kind === 'merchant' ? await ctx.db.get('merchants', args.entityId as Id<'merchants'>) : await ctx.db.get('processors', args.entityId as Id<'processors'>)
+    const profile = args.kind === 'merchant'
+      ? await ctx.db.get('merchants', args.entityId as Id<'merchants'>)
+      : args.kind === 'processor'
+        ? await ctx.db.get('processors', args.entityId as Id<'processors'>)
+        : await ctx.db.get('drivers', args.entityId as Id<'drivers'>)
     if (!profile) fail('NOT_FOUND', 'Profil tidak ditemukan.')
     if (profile.verificationStatus !== 'pending') fail('ALREADY_RESOLVED', 'Permohonan ini sudah diputuskan.')
     await ctx.db.patch(profile._id, { verificationStatus: 'rejected', rejectionReason: reason })
@@ -305,6 +332,23 @@ export const suspendUser = mutation({
           const offered = await ctx.db.query('recoveryBatches').withIndex('by_processor_status', (index) => index.eq('processorId', processor._id).eq('status', 'offered')).take(200)
           for (const batch of offered) await ctx.db.patch(batch._id, { status: 'pending', processorId: undefined, offerExpiresAt: undefined })
           affectedBatches = offered.length
+        }
+      }
+    } else if (target.role === 'driver') {
+      const driver = await ctx.db.query('drivers').withIndex('by_owner', (index) => index.eq('ownerId', target._id)).unique()
+      if (driver) {
+        await ctx.db.patch(driver._id, { verificationStatus: args.suspend ? 'suspended' : 'pending', rejectionReason: args.suspend ? reason : undefined })
+        if (args.suspend) {
+          const activeBatches = await ctx.db.query('deliveryBatches').withIndex('by_driver_and_status', (index) => index.eq('driverId', target._id).eq('status', 'active')).take(50)
+          for (const batch of activeBatches) {
+            if (batch.stops.every((s) => s.status === 'pending')) {
+              await ctx.db.patch(batch._id, { status: 'cancelled', completedAt: Date.now() })
+              for (const orderId of batch.orderIds) {
+                await ctx.db.patch(orderId, { deliveryBatchId: undefined, driverId: undefined, deliveryStatus: 'waiting_driver' })
+              }
+              affectedBatches += 1
+            }
+          }
         }
       }
     }

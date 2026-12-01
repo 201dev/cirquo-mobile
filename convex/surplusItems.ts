@@ -90,12 +90,19 @@ async function executePickupWindowExpiry(ctx: MutationCtx): Promise<PickupExpiry
       continue
     }
 
-    const paidOrders = await ctx.db
-      .query('orders')
-      .withIndex('by_item_status', (q) =>
-        q.eq('surplusItemId', item._id).eq('status', 'paid'),
-      )
-      .collect()
+    const paidOrders = (
+      await ctx.db
+        .query('orders')
+        .withIndex('by_item_status', (q) =>
+          q.eq('surplusItemId', item._id).eq('status', 'paid'),
+        )
+        .collect()
+    ).filter(
+      // Do not expire orders already claimed or being delivered by a driver.
+      (order) =>
+        order.deliveryStatus !== 'assigned' &&
+        order.deliveryStatus !== 'picked_up_by_driver',
+    )
     const noShowWeightGrams = paidOrders.reduce(
       (total, order) => total + order.rescuedWeightGrams,
       0,

@@ -177,6 +177,12 @@ function AdminDashboardBody() {
         />
         <SummaryCard
           style={styles.gridItem}
+          label="Driver aktif"
+          value={formatInteger(summary.platform.activeDriverCount)}
+          icon={<UsersRound size={16} color={colors.primary} />}
+        />
+        <SummaryCard
+          style={styles.gridItem}
           label="Routing gagal"
           value={formatInteger(summary.platform.unroutableBatchCount)}
           description="Perlu tindak lanjut"

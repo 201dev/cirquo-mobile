@@ -26,6 +26,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 const COPY = {
   consumer: { title: 'Daftar sebagai Consumer', name: 'Nama lengkap' },
+  driver: { title: 'Daftar sebagai Driver', name: 'Nama lengkap driver' },
   merchant: { title: 'Daftar sebagai Merchant', name: 'Nama penanggung jawab' },
   processor: {
     title: 'Daftar sebagai Organic Processor',
@@ -36,7 +37,7 @@ const COPY = {
 function RegisterFormBody({
   role,
 }: {
-  role: 'consumer' | 'merchant' | 'processor';
+  role: 'consumer' | 'merchant' | 'processor' | 'driver';
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const page = COPY[role];

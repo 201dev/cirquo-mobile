@@ -38,6 +38,17 @@ export const createUserAndSession = internalMutation({
       createdAt,
     })
 
+    if (args.role === 'driver') {
+      await ctx.db.insert('drivers', {
+        ownerId: userId,
+        name: args.name,
+        city: 'Surabaya',
+        vehicleType: 'motorcycle',
+        verificationStatus: 'pending',
+        createdAt,
+      })
+    }
+
     const sessionId = await ctx.db.insert('sessions', {
       userId,
       tokenHash: args.tokenHash,

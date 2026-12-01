@@ -5,6 +5,7 @@ export const userRole = v.union(
   v.literal('consumer'),
   v.literal('merchant'),
   v.literal('processor'),
+  v.literal('driver'),
   v.literal('admin'),
 )
 
@@ -67,6 +68,24 @@ export const orderStatus = v.union(
   v.literal('picked_up'),
   v.literal('cancelled'),
   v.literal('expired'),
+)
+
+export const fulfillmentMode = v.union(
+  v.literal('delivery'),
+  v.literal('pickup'),
+)
+
+export const deliveryOrderStatus = v.union(
+  v.literal('waiting_driver'),
+  v.literal('assigned'),
+  v.literal('picked_up_by_driver'),
+  v.literal('delivered'),
+)
+
+export const deliveryBatchStatus = v.union(
+  v.literal('active'),
+  v.literal('completed'),
+  v.literal('cancelled'),
 )
 
 export const recoveryBatchStatus = v.union(
@@ -187,6 +206,24 @@ export default defineSchema({
     .index('by_verification', ['verificationStatus'])
     .index('by_verification_and_city', ['verificationStatus', 'city']),
 
+  drivers: defineTable({
+    ownerId: v.id('users'),
+    name: v.string(),
+    city: v.optional(v.string()),
+    vehicleType: v.optional(
+      v.union(v.literal('motorcycle'), v.literal('bicycle'), v.literal('car')),
+    ),
+    licensePlate: v.optional(v.string()),
+    verificationStatus: verificationStatus,
+    rejectionReason: v.optional(v.string()),
+    verificationNote: v.optional(v.string()),
+    verifiedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index('by_owner', ['ownerId'])
+    .index('by_verification', ['verificationStatus'])
+    .index('by_verification_and_city', ['verificationStatus', 'city']),
+
   surplusItems: defineTable({
     merchantId: v.id('merchants'),
     city: v.optional(v.string()),
@@ -252,6 +289,15 @@ export default defineSchema({
     // New reservations always set this; backfill then make it required.
     paymentHoldExpiresAt: v.optional(v.number()),
     idempotencyKey: v.optional(v.string()),
+    fulfillmentMode: v.optional(fulfillmentMode),
+    deliveryFeeIdr: v.optional(v.number()),
+    deliveryAddress: v.optional(v.string()),
+    deliveryLatitude: v.optional(v.number()),
+    deliveryLongitude: v.optional(v.number()),
+    deliveryBatchId: v.optional(v.id('deliveryBatches')),
+    deliveryStatus: v.optional(deliveryOrderStatus),
+    driverId: v.optional(v.id('users')),
+    deliveredAt: v.optional(v.number()),
     createdAt: v.number(),
     pickedUpAt: v.optional(v.number()),
   })
@@ -260,7 +306,42 @@ export default defineSchema({
     .index('by_item_status', ['surplusItemId', 'status'])
     .index('by_user_item_status', ['userId', 'surplusItemId', 'status'])
     .index('by_user_idempotency_key', ['userId', 'idempotencyKey'])
-    .index('by_pickup_code', ['pickupCode']),
+    .index('by_pickup_code', ['pickupCode'])
+    .index('by_status_and_fulfillment', ['status', 'fulfillmentMode'])
+    .index('by_delivery_batch', ['deliveryBatchId']),
+
+  deliveryBatches: defineTable({
+    driverId: v.id('users'),
+    status: deliveryBatchStatus,
+    orderIds: v.array(v.id('orders')),
+    stops: v.array(
+      v.object({
+        orderId: v.id('orders'),
+        kind: v.union(v.literal('pickup'), v.literal('dropoff')),
+        label: v.string(),
+        address: v.string(),
+        latitude: v.number(),
+        longitude: v.number(),
+        status: v.union(v.literal('pending'), v.literal('completed')),
+        completedAt: v.optional(v.number()),
+      }),
+    ),
+    createdAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index('by_driver_and_status', ['driverId', 'status'])
+    .index('by_status', ['status']),
+
+  driverLocations: defineTable({
+    driverId: v.id('users'),
+    batchId: v.optional(v.id('deliveryBatches')),
+    latitude: v.number(),
+    longitude: v.number(),
+    heading: v.optional(v.number()),
+    speedMps: v.optional(v.number()),
+    accuracyMeters: v.optional(v.number()),
+    updatedAt: v.number(),
+  }).index('by_driver', ['driverId']),
 
   recoveryBatches: defineTable({
     merchantId: v.id('merchants'),

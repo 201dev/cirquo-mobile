@@ -37,6 +37,12 @@ export type ProcessorTabParamList = {
   ProcessorNotifications: undefined;
 };
 
+export type DriverTabParamList = {
+  DriverOrders: undefined;
+  DriverActive: undefined;
+  DriverHistory: undefined;
+};
+
 export type AdminTabParamList = {
   AdminDashboard: undefined;
   AdminVerifications: undefined;
@@ -49,7 +55,6 @@ export type AdminTabParamList = {
 export type RootStackParamList = {
   // Consumer / Guest shell
   ConsumerMain: NavigatorScreenParams<ConsumerTabParamList> | undefined;
-  Welcome: undefined;
   About: undefined;
   Category: { categorySlug: string };
   ConsumerMerchant: { merchantId: string };
@@ -61,7 +66,7 @@ export type RootStackParamList = {
   // Auth & Onboarding
   Login: { returnTo?: string; isAdmin?: boolean } | undefined;
   Register: undefined;
-  RegisterForm: { role: 'consumer' | 'merchant' | 'processor' };
+  RegisterForm: { role: 'consumer' | 'merchant' | 'processor' | 'driver' };
   Onboarding: { role: 'merchant' | 'processor' };
   PendingVerification: { profileSubmitted?: boolean } | undefined;
 
@@ -73,6 +78,9 @@ export type RootStackParamList = {
   // Processor shell + sub-screens
   ProcessorMain: NavigatorScreenParams<ProcessorTabParamList> | undefined;
   RecoveryDetail: { id: string };
+
+  // Driver shell
+  DriverMain: NavigatorScreenParams<DriverTabParamList> | undefined;
 
   // Admin shell
   AdminMain: NavigatorScreenParams<AdminTabParamList> | undefined;
@@ -140,8 +148,18 @@ export function parseHrefToRoute(
   if (clean === '/explore' || clean === '/discover') {
     return { name: 'ConsumerMain', params: { screen: 'Explore' } };
   }
+  if (clean === '/driver/active') {
+    return { name: 'DriverMain', params: { screen: 'DriverActive' } };
+  }
+  if (clean === '/driver/history') {
+    return { name: 'DriverMain', params: { screen: 'DriverHistory' } };
+  }
+  if (clean === '/driver') {
+    return { name: 'DriverMain', params: { screen: 'DriverOrders' } };
+  }
   if (role === 'merchant') return { name: 'MerchantMain' };
   if (role === 'processor') return { name: 'ProcessorMain' };
+  if (role === 'driver') return { name: 'DriverMain' };
   if (role === 'admin') return { name: 'AdminMain' };
   return { name: 'ConsumerMain' };
 }

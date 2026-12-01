@@ -389,6 +389,7 @@ export function summarisePlatformOperations(input: {
     activeMerchantCount: activeCount('merchant'),
     activeConsumerCount: activeCount('consumer'),
     activeProcessorCount: activeCount('processor'),
+    activeDriverCount: activeCount('driver'),
     unroutableBatchCount: input.batches.filter((batch) => batch.status === 'unroutable').length,
     circularityRequiresReview: input.summary.circularityRatePercent !== null
       && input.summary.circularityRatePercent > 99,

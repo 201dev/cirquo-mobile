@@ -91,6 +91,47 @@ const DIETARY_OPTIONS = [
 const DIETARY_NOTICE =
   'Preferensi berasal dari deklarasi merchant, bukan jaminan keamanan alergi atau bebas kontaminasi silang.';
 
+function buildLeafletExploreHtml(
+  centerLat: number,
+  centerLng: number,
+  markers: readonly { id: string; lat: number; lng: number; name: string }[],
+) {
+  const markersJson = JSON.stringify(markers);
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;}
+  .cirquo-dot{width:18px;height:18px;border-radius:9px;background:#1BAC4B;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+try {
+  var map = L.map('map', { zoomControl: true, attributionControl: false }).setView([${centerLat}, ${centerLng}], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  var items = ${markersJson};
+  var icon = L.divIcon({ className: '', html: '<div class="cirquo-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+  items.forEach(function(m) {
+    L.marker([m.lat, m.lng], { icon: icon }).addTo(map).on('click', function() {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'select', id: m.id }));
+      }
+    });
+  });
+} catch (err) {
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error' }));
+}
+</script>
+</body>
+</html>`;
+}
+
 function buildMapboxHtml(
   token: string,
   centerLat: number,
@@ -217,6 +258,7 @@ function ExploreConnectedScreen() {
     longitude,
     label: locationLabel,
     isFallback: locationDenied,
+    status: locationStatus,
   } = useCurrentLocation();
 
   const dietaryTags = dietary === 'all' ? undefined : [dietary];
@@ -280,23 +322,17 @@ function ExploreConnectedScreen() {
   };
 
   const mapboxToken = MAPBOX_ACCESS_TOKEN?.trim() ?? '';
-  const mapHtml = useMemo(
-    () =>
-      mapboxToken
-        ? buildMapboxHtml(
-            mapboxToken,
-            latitude,
-            longitude,
-            filtered.map((item) => ({
-              id: item._id,
-              lat: item.merchant.latitude,
-              lng: item.merchant.longitude,
-              name: item.name,
-            })),
-          )
-        : '',
-    [mapboxToken, latitude, longitude, filtered],
-  );
+  const mapHtml = useMemo(() => {
+    const markers = filtered.map((item) => ({
+      id: item._id,
+      lat: item.merchant.latitude,
+      lng: item.merchant.longitude,
+      name: item.name,
+    }));
+    return mapboxToken
+      ? buildMapboxHtml(mapboxToken, latitude, longitude, markers)
+      : buildLeafletExploreHtml(latitude, longitude, markers);
+  }, [mapboxToken, latitude, longitude, filtered]);
 
   return (
     <View style={styles.screen}>
@@ -306,7 +342,7 @@ function ExploreConnectedScreen() {
           <LocationChip />
         </View>
 
-        {locationDenied ? (
+        {locationDenied && locationStatus !== 'resolving' ? (
           <View style={{ marginBottom: 10 }}>
             <AlertBanner
               tone="warning"
@@ -428,7 +464,7 @@ function ExploreConnectedScreen() {
         </ScrollView>
       ) : (
         <View style={styles.mapWrap}>
-          {!mapboxToken || mapError ? (
+          {mapError ? (
             <View style={styles.mapFallback}>
               <AlertCircle size={32} color={colors.destructive} />
               <Text style={styles.emptyTitle}>Peta tidak tersedia</Text>

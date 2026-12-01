@@ -63,8 +63,8 @@ const SHORTCUTS: readonly {
 const HOW_IT_WORKS = [
   {
     icon: ShieldCheck,
-    title: 'Pickup langsung di lokasi',
-    body: 'Reservasi lewat Cirquo, tunjukkan kode pickup enam digit di Mitra Usaha. Tidak ada pengantaran.',
+    title: 'Diantar driver atau ambil sendiri',
+    body: 'Reservasi lewat Cirquo, pilih pengantaran batch hemat dengan pelacakan GPS live atau ambil langsung di Mitra Usaha.',
   },
   {
     icon: BadgePercent,

@@ -132,7 +132,7 @@ function MerchantOnboardingForm() {
     resolver: zodResolver(merchantOnboardingSchema),
     defaultValues: {
       name: '',
-      city: 'Semarang',
+      city: 'Surabaya',
       address: '',
       phone: '',
     },
@@ -283,7 +283,7 @@ function MerchantOnboardingForm() {
                 setValue('latitude', Number(text), { shouldValidate: true });
               }}
               keyboardType="numbers-and-punctuation"
-              placeholder="-6.9667"
+              placeholder="-7.2823"
               hasError={Boolean(errors.latitude)}
             />
             <FieldError message={errors.latitude?.message} />
@@ -297,7 +297,7 @@ function MerchantOnboardingForm() {
                 setValue('longitude', Number(text), { shouldValidate: true });
               }}
               keyboardType="numbers-and-punctuation"
-              placeholder="110.4167"
+              placeholder="112.7949"
               hasError={Boolean(errors.longitude)}
             />
             <FieldError message={errors.longitude?.message} />
@@ -336,7 +336,7 @@ function ProcessorOnboardingForm() {
     resolver: zodResolver(processorOnboardingSchema),
     defaultValues: {
       name: '',
-      city: 'Semarang',
+      city: 'Surabaya',
       acceptedMaterialTypes: [],
       dailyCapacityGrams: 100_000,
       maxPickupRadiusMeters: 15_000,
@@ -463,7 +463,7 @@ function ProcessorOnboardingForm() {
                 setValue('latitude', Number(text), { shouldValidate: true });
               }}
               keyboardType="numbers-and-punctuation"
-              placeholder="-6.9667"
+              placeholder="-7.2823"
               hasError={Boolean(errors.latitude)}
             />
             <FieldError message={errors.latitude?.message} />
@@ -477,7 +477,7 @@ function ProcessorOnboardingForm() {
                 setValue('longitude', Number(text), { shouldValidate: true });
               }}
               keyboardType="numbers-and-punctuation"
-              placeholder="110.4167"
+              placeholder="112.7949"
               hasError={Boolean(errors.longitude)}
             />
             <FieldError message={errors.longitude?.message} />

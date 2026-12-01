@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   ArrowRight,
+  Bike,
   Recycle,
   ShoppingBag,
   Store,
@@ -17,8 +18,14 @@ const ROLES = [
   {
     role: 'consumer' as const,
     title: 'Consumer',
-    description: 'Temukan makanan surplus dan ambil langsung di merchant.',
+    description: 'Temukan makanan surplus dan pantau pengantaran langsung via GPS.',
     icon: ShoppingBag,
+  },
+  {
+    role: 'driver' as const,
+    title: 'Driver',
+    description: 'Ambil beberapa pesanan searah (batch hemat) dan antar dengan GPS live.',
+    icon: Bike,
   },
   {
     role: 'merchant' as const,

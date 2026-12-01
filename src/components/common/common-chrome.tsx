@@ -82,8 +82,12 @@ export function LocationChip({ withRadius = false }: { withRadius?: boolean }) {
         <MapPin size={14} color={colors.brandGreen} />
       )}
       <Text numberOfLines={1} style={styles.locationText}>
-        {isFallback ? `${label} (perkiraan)` : label}
-        {withRadius ? ' · 30 km' : ''}
+        {isResolving && isFallback
+          ? 'Mencari lokasi...'
+          : isFallback
+            ? `${label} (perkiraan)`
+            : label}
+        {withRadius && !(isResolving && isFallback) ? ' · 30 km' : ''}
       </Text>
     </Pressable>
   );

@@ -58,6 +58,18 @@ const profileSummaryValidator = v.union(
     ),
     rejectionReason: v.optional(v.string()),
   }),
+  v.object({
+    id: v.id('drivers'),
+    type: v.literal('driver'),
+    name: v.string(),
+    verificationStatus: v.union(
+      v.literal('pending'),
+      v.literal('verified'),
+      v.literal('rejected'),
+      v.literal('suspended'),
+    ),
+    rejectionReason: v.optional(v.string()),
+  }),
   v.null(),
 )
 
@@ -74,6 +86,13 @@ type ProfileSummary =
       type: 'processor'
       name: string
       verificationStatus: Doc<'processors'>['verificationStatus']
+      rejectionReason?: string
+    }
+  | {
+      id: Id<'drivers'>
+      type: 'driver'
+      name: string
+      verificationStatus: Doc<'drivers'>['verificationStatus']
       rejectionReason?: string
     }
 
@@ -270,6 +289,21 @@ export const getCurrentUser = query({
           name: processor.name,
           verificationStatus: processor.verificationStatus,
           rejectionReason: processor.rejectionReason,
+        }
+      }
+    } else if (user.role === 'driver') {
+      const driver = await ctx.db
+        .query('drivers')
+        .withIndex('by_owner', (index) => index.eq('ownerId', user._id))
+        .unique()
+
+      if (driver) {
+        profile = {
+          id: driver._id,
+          type: 'driver',
+          name: driver.name,
+          verificationStatus: driver.verificationStatus,
+          rejectionReason: driver.rejectionReason,
         }
       }
     }

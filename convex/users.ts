@@ -1,29 +1,28 @@
 import { ConvexError, v } from 'convex/values'
 import { internalQuery, mutation } from './_generated/server'
+import { userRole } from './schema'
 import { hashSessionToken } from './lib/tokens'
 import { requireRole } from './lib/guards'
 
+const userDocValidator = v.object({
+  _id: v.id('users'),
+  _creationTime: v.number(),
+  name: v.string(),
+  email: v.string(),
+  passwordHash: v.string(),
+  role: userRole,
+  phone: v.optional(v.string()),
+  city: v.optional(v.string()),
+  latitude: v.optional(v.number()),
+  longitude: v.optional(v.number()),
+  notificationRadiusMeters: v.optional(v.number()),
+  status: v.union(v.literal('active'), v.literal('suspended')),
+  createdAt: v.number(),
+})
+
 export const getByEmail = internalQuery({
   args: { email: v.string() },
-  returns: v.union(
-    v.object({
-      _id: v.id('users'),
-      _creationTime: v.number(),
-      name: v.string(),
-      email: v.string(),
-      passwordHash: v.string(),
-      role: v.union(
-        v.literal('consumer'),
-        v.literal('merchant'),
-        v.literal('processor'),
-        v.literal('admin'),
-      ),
-      phone: v.optional(v.string()),
-      status: v.union(v.literal('active'), v.literal('suspended')),
-      createdAt: v.number(),
-    }),
-    v.null(),
-  ),
+  returns: v.union(userDocValidator, v.null()),
   handler: async (ctx, { email }) => ctx.db
     .query('users')
     .withIndex('by_email', (q) => q.eq('email', email))
@@ -32,11 +31,7 @@ export const getByEmail = internalQuery({
 
 export const getBySession = internalQuery({
   args: { sessionToken: v.string() },
-  returns: v.union(v.object({
-    _id: v.id('users'), _creationTime: v.number(), name: v.string(), email: v.string(), passwordHash: v.string(),
-    role: v.union(v.literal('consumer'), v.literal('merchant'), v.literal('processor'), v.literal('admin')),
-    phone: v.optional(v.string()), status: v.union(v.literal('active'), v.literal('suspended')), createdAt: v.number(),
-  }), v.null()),
+  returns: v.union(userDocValidator, v.null()),
   handler: async (ctx, { sessionToken }) => {
     const tokenHash = await hashSessionToken(sessionToken)
     const session = await ctx.db.query('sessions').withIndex('by_token_hash', (q) => q.eq('tokenHash', tokenHash)).unique()

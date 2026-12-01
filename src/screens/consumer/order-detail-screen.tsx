@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import {
   useNavigation,
@@ -7,8 +7,23 @@ import {
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Clipboard from '@react-native-clipboard/clipboard';
-import { Check, Clock3, Copy, MapPin, Package } from 'lucide-react-native';
+import { useQuery } from 'convex/react';
+import {
+  Bike,
+  Check,
+  Clock3,
+  Copy,
+  MapPin,
+  Navigation,
+  Package,
+} from 'lucide-react-native';
+import { api } from '../../../convex/_generated/api';
+import type { Id } from '../../../convex/_generated/dataModel';
 import { QueryErrorBoundary } from '@/components/common/common-chrome';
+import {
+  DeliveryMap,
+  type DeliveryMapStop,
+} from '@/components/common/delivery-map';
 import { StatusBadge } from '@/components/common/status-badge';
 import {
   AppButton,
@@ -16,6 +31,7 @@ import {
   AppSkeleton,
   ScreenScrollView,
 } from '@/components/ui/primitives';
+import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import {
   useCancelReservation,
@@ -24,10 +40,12 @@ import {
 } from '@/features/orders/use-consumer-orders';
 import { usePaymentHold } from '@/features/orders/use-payment-hold';
 import {
+  formatDistance,
   formatIdr,
   formatKg,
   formatPickupWindow,
   formatWibDate,
+  formatWibTime,
 } from '@/lib/format';
 import {
   rescueItemImageForMaterialType,
@@ -40,6 +58,7 @@ function PaymentPendingPanel({ order }: { order: ConsumerOrderDetail }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const hold = usePaymentHold(order);
   const isOver = hold.isExpired;
+  const isDelivery = order.fulfillmentMode === 'delivery';
 
   return (
     <View style={styles.pendingBox}>
@@ -49,7 +68,9 @@ function PaymentPendingPanel({ order }: { order: ConsumerOrderDetail }) {
       <Text style={styles.panelBody}>
         {isOver
           ? 'Reservasi sedang dilepas dan paketnya kembali ke stok.'
-          : 'Pesanan ini belum dibayar. Kode pickup baru muncul setelah pembayaran terverifikasi.'}
+          : isDelivery
+            ? 'Pesanan ini belum dibayar. Pelacakan GPS driver dimulai setelah pembayaran terverifikasi.'
+            : 'Pesanan ini belum dibayar. Kode pickup baru muncul setelah pembayaran terverifikasi.'}
       </Text>
       {!isOver ? (
         <>
@@ -99,17 +120,133 @@ function PickupCodePanel({ code }: { code: string }) {
   );
 }
 
+function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
+  const { sessionToken } = useAuth();
+  const tracking = useQuery(
+    api.deliveries.getOrderTracking,
+    sessionToken
+      ? { orderId: order._id as Id<'orders'>, sessionToken }
+      : 'skip',
+  );
+
+  const mapStops = useMemo<DeliveryMapStop[]>(() => {
+    const list: DeliveryMapStop[] = [];
+    if (tracking?.merchant) {
+      list.push({
+        id: 'merchant',
+        kind: 'pickup',
+        label: tracking.merchant.label,
+        latitude: tracking.merchant.latitude,
+        longitude: tracking.merchant.longitude,
+        completed: tracking.progress.isPickedUp,
+      });
+    }
+    if (tracking?.destination) {
+      list.push({
+        id: 'destination',
+        kind: 'dropoff',
+        label: 'Lokasimu',
+        latitude: tracking.destination.latitude,
+        longitude: tracking.destination.longitude,
+        completed: tracking.progress.isDelivered,
+      });
+    }
+    return list;
+  }, [tracking]);
+
+  if (tracking === undefined) {
+    return (
+      <View style={{ gap: 10 }}>
+        <AppSkeleton height={230} borderRadius={radius.lg} />
+        <AppSkeleton height={90} borderRadius={radius.lg} />
+      </View>
+    );
+  }
+
+  const deliveryStatus = tracking?.deliveryStatus ?? order.deliveryStatus ?? 'waiting_driver';
+  const progress = tracking?.progress;
+
+  return (
+    <View style={{ gap: 12 }}>
+      <AppCard style={styles.trackingCard}>
+        <View style={styles.trackingTopRow}>
+          <StatusBadge status={deliveryStatus} />
+          {tracking && tracking.batchOrderCount > 1 ? (
+            <View style={styles.batchPill}>
+              <Text style={styles.batchPillText}>
+                Batch hemat · {tracking.batchOrderCount} pesanan
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <Text style={styles.trackingHeadline}>
+          {progress?.statusHeadline ?? 'Mencari driver untuk pengantaran...'}
+        </Text>
+
+        {progress?.etaMinutes !== null &&
+        progress?.etaMinutes !== undefined &&
+        progress.remainingDistanceMeters !== null ? (
+          <View style={styles.etaRow}>
+            <Navigation size={15} color={colors.primary} />
+            <Text style={styles.etaText}>
+              Estimasi ~{progress.etaMinutes} menit ·{' '}
+              {formatDistance(progress.remainingDistanceMeters)} lagi
+            </Text>
+          </View>
+        ) : null}
+
+        {tracking?.driver ? (
+          <View style={styles.driverBox}>
+            <View style={styles.driverIcon}>
+              <Bike size={18} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.driverName}>{tracking.driver.name}</Text>
+              <Text style={styles.driverSub}>
+                {tracking.driverLocation
+                  ? `GPS live diperbarui ${formatWibTime(tracking.driverLocation.updatedAt)} WIB`
+                  : 'Menunggu sinyal GPS driver'}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.waitingHint}>
+            Pesananmu masuk antrean pengantaran hemat. Peta akan otomatis menampilkan
+            posisi driver begitu pesanan diambil.
+          </Text>
+        )}
+      </AppCard>
+
+      {mapStops.length > 0 ? (
+        <DeliveryMap
+          driverLocation={tracking?.driverLocation ?? null}
+          stops={mapStops}
+          height={300}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 function CompletedPanel({ order }: { order: ConsumerOrderDetail }) {
+  const isDelivery = order.fulfillmentMode === 'delivery';
+  const doneAt = order.deliveredAt ?? order.pickedUpAt;
+
   return (
     <View style={styles.completedBox}>
       <View style={styles.completedIcon}>
         <Check size={24} color={colors.leaf800} />
       </View>
-      <Text style={styles.completedTitle}>Sudah diambil</Text>
+      <Text style={styles.completedTitle}>
+        {isDelivery ? 'Pesanan sudah sampai & selesai' : 'Sudah diambil'}
+      </Text>
       <Text style={styles.completedBody}>
-        {order.pickedUpAt
-          ? `Diambil pada ${formatWibDate(order.pickedUpAt)}.`
-          : 'Pickup sudah dikonfirmasi merchant.'}{' '}
+        {doneAt
+          ? `${isDelivery ? 'Diantar' : 'Diambil'} pada ${formatWibDate(doneAt)}.`
+          : isDelivery
+            ? 'Driver telah mengonfirmasi pesanan sampai di lokasimu.'
+            : 'Pickup sudah dikonfirmasi merchant.'}{' '}
         {formatKg(order.rescuedWeightGrams)} material tercatat sebagai Rescued.
       </Text>
     </View>
@@ -117,25 +254,69 @@ function CompletedPanel({ order }: { order: ConsumerOrderDetail }) {
 }
 
 function OrderTimeline({ order }: { order: ConsumerOrderDetail }) {
-  const steps = [
-    {
-      label: 'Reservasi diterima',
-      done: true,
-      note: formatWibDate(order.createdAt),
-    },
-    {
-      label: 'Pembayaran terverifikasi',
-      done: order.status === 'paid' || order.status === 'picked_up',
-      note: 'Diverifikasi server, bukan dari perangkat.',
-    },
-    {
-      label: 'Pickup selesai',
-      done: order.status === 'picked_up',
-      note: order.pickedUpAt
-        ? formatWibDate(order.pickedUpAt)
-        : 'Menunggu konfirmasi merchant.',
-    },
-  ];
+  const isDelivery = order.fulfillmentMode === 'delivery';
+  const isPaidOrDone = order.status === 'paid' || order.status === 'picked_up';
+  const isPickedByDriver =
+    order.deliveryStatus === 'picked_up_by_driver' ||
+    order.deliveryStatus === 'delivered' ||
+    order.status === 'picked_up';
+  const isAssignedOrLater =
+    order.deliveryStatus === 'assigned' || isPickedByDriver;
+
+  const steps = isDelivery
+    ? [
+        {
+          label: 'Reservasi diterima',
+          done: true,
+          note: formatWibDate(order.createdAt),
+        },
+        {
+          label: 'Pembayaran terverifikasi',
+          done: isPaidOrDone,
+          note: 'Diverifikasi server, bukan dari perangkat.',
+        },
+        {
+          label: 'Driver mengambil batch makanan',
+          done: isAssignedOrLater,
+          note: isAssignedOrLater
+            ? 'Driver menjemput pesanan searah di merchant.'
+            : 'Menunggu driver mengambil batch hemat.',
+        },
+        {
+          label: 'Dalam perjalanan ke lokasimu',
+          done: isPickedByDriver,
+          note: isPickedByDriver
+            ? 'Makanan sudah dibawa driver, pantau di peta GPS.'
+            : 'Menunggu makanan diambil dari merchant.',
+        },
+        {
+          label: 'Pesanan sampai & selesai',
+          done: order.status === 'picked_up',
+          note:
+            order.deliveredAt || order.pickedUpAt
+              ? formatWibDate(order.deliveredAt ?? order.pickedUpAt!)
+              : 'Otomatis selesai saat driver mengonfirmasi tiba.',
+        },
+      ]
+    : [
+        {
+          label: 'Reservasi diterima',
+          done: true,
+          note: formatWibDate(order.createdAt),
+        },
+        {
+          label: 'Pembayaran terverifikasi',
+          done: isPaidOrDone,
+          note: 'Diverifikasi server, bukan dari perangkat.',
+        },
+        {
+          label: 'Pickup selesai',
+          done: order.status === 'picked_up',
+          note: order.pickedUpAt
+            ? formatWibDate(order.pickedUpAt)
+            : 'Menunggu konfirmasi merchant.',
+        },
+      ];
 
   return (
     <View style={{ marginTop: 22 }}>
@@ -215,10 +396,15 @@ function OrderDetailBody({ id }: { id: string }) {
       'Refund Sandbox belum berhasil diproses. Tim Cirquo akan menindaklanjuti.',
   }[order.refundStatus ?? 'pending'];
 
+  const isDelivery = order.fulfillmentMode === 'delivery';
+
   return (
     <View style={{ gap: 14 }}>
       {order.status === 'reserved' ? <PaymentPendingPanel order={order} /> : null}
-      {order.status === 'paid' && order.pickupCode ? (
+      {order.status === 'paid' && isDelivery ? (
+        <LiveDeliveryTrackingPanel order={order} />
+      ) : null}
+      {order.status === 'paid' && !isDelivery && order.pickupCode ? (
         <PickupCodePanel code={order.pickupCode} />
       ) : null}
       {order.status === 'picked_up' ? <CompletedPanel order={order} /> : null}
@@ -236,8 +422,7 @@ function OrderDetailBody({ id }: { id: string }) {
         <AppCard>
           <StatusBadge status={order.status} />
           <Text style={[styles.panelBody, { marginTop: 10 }]}>
-            Pesanan ini sudah ditutup, jadi tidak ada kode pickup untuk
-            ditampilkan.
+            Pesanan ini sudah ditutup.
           </Text>
         </AppCard>
       ) : null}
@@ -279,6 +464,15 @@ function OrderDetailBody({ id }: { id: string }) {
               <Text style={styles.detailVal}>{order.merchantAddress}</Text>
             </View>
           </View>
+          {isDelivery && order.deliveryAddress ? (
+            <View style={styles.detailRow}>
+              <Navigation size={17} color="#D97706" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.detailLabel}>Alamat pengantaran</Text>
+                <Text style={styles.detailVal}>{order.deliveryAddress}</Text>
+              </View>
+            </View>
+          ) : null}
           <View style={styles.detailRow}>
             <Package size={17} color={colors.primary} style={{ marginTop: 2 }} />
             <View style={{ flex: 1 }}>
@@ -347,6 +541,73 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     letterSpacing: 1.5,
   },
+  trackingCard: {
+    gap: 10,
+  },
+  trackingTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  batchPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.secondary,
+  },
+  batchPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  trackingHeadline: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.foreground,
+    letterSpacing: -0.3,
+  },
+  etaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  etaText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  driverBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.secondary,
+    padding: 10,
+  },
+  driverIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  driverName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.foreground,
+  },
+  driverSub: {
+    marginTop: 2,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  waitingHint: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.mutedForeground,
+  },
   codeCard: {
     borderRadius: radius.xl,
     backgroundColor: colors.foreground,
@@ -407,6 +668,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     color: colors.foreground,
+    textAlign: 'center',
   },
   completedBody: {
     marginTop: 4,

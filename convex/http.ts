@@ -146,6 +146,9 @@ export const handleWebhook = internalMutation({
       if (order.status === "reserved") {
         await ctx.db.patch(normalizedOrderId, {
           status: "paid",
+          ...(order.fulfillmentMode === "delivery"
+            ? { deliveryStatus: "waiting_driver" as const }
+            : {}),
         });
 
         // Write PAID ledger event

@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAction } from 'convex/react';
 import { WebView } from 'react-native-webview';
-import { Clock, MapPin, Store, X } from 'lucide-react-native';
+import { Clock, MapPin, Navigation, Store, X } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { QueryErrorBoundary } from '@/components/common/common-chrome';
@@ -89,7 +89,10 @@ function CheckoutBody({ orderId }: { orderId: string }) {
   const isHoldOver = hold.isExpired || order.status === 'expired';
   const isCancelled = order.status === 'cancelled';
   const isClosed = isHoldOver || isCancelled;
-  const unitPrice = order.totalPrice / order.quantity;
+  const isDelivery = order.fulfillmentMode === 'delivery';
+  const deliveryFeeIdr = order.deliveryFeeIdr ?? 0;
+  const foodSubtotal = Math.max(0, order.totalPrice - deliveryFeeIdr);
+  const unitPrice = foodSubtotal / order.quantity;
 
   const handlePayment = async () => {
     if (isClosed) return;
@@ -181,11 +184,13 @@ function CheckoutBody({ orderId }: { orderId: string }) {
         </AppCard>
 
         <AppCard style={{ gap: 12 }}>
-          <Text style={styles.cardTitle}>Informasi pengambilan</Text>
+          <Text style={styles.cardTitle}>
+            {isDelivery ? 'Informasi pengantaran (Batch Hemat)' : 'Informasi pengambilan'}
+          </Text>
           <View style={styles.infoRow}>
             <Clock size={16} color={colors.mutedForeground} style={{ marginTop: 2 }} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.infoLabel}>Waktu pengambilan</Text>
+              <Text style={styles.infoLabel}>Waktu pickup merchant</Text>
               <Text style={styles.cardSub}>
                 {formatWibDate(order.pickupStartAt)},{' '}
                 {formatPickupWindow(order.pickupStartAt, order.pickupEndAt)}
@@ -199,6 +204,15 @@ function CheckoutBody({ orderId }: { orderId: string }) {
               <Text style={styles.cardSub}>{order.merchantAddress}</Text>
             </View>
           </View>
+          {isDelivery && order.deliveryAddress ? (
+            <View style={styles.infoRow}>
+              <Navigation size={16} color={colors.primary} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.infoLabel}>Alamat pengantaran kamu</Text>
+                <Text style={styles.cardSub}>{order.deliveryAddress}</Text>
+              </View>
+            </View>
+          ) : null}
         </AppCard>
 
         <AppCard style={{ gap: 8 }}>
@@ -211,6 +225,12 @@ function CheckoutBody({ orderId }: { orderId: string }) {
             <Text style={styles.cardSub}>Jumlah</Text>
             <Text style={styles.priceNum}>×{order.quantity}</Text>
           </View>
+          {deliveryFeeIdr > 0 ? (
+            <View style={styles.priceLine}>
+              <Text style={styles.cardSub}>Ongkir Driver (Batch Hemat)</Text>
+              <Text style={styles.priceNum}>{formatIdr(deliveryFeeIdr)}</Text>
+            </View>
+          ) : null}
           <View style={[styles.priceLine, styles.totalLine]}>
             <Text style={styles.totalLabel}>Total tagihan</Text>
             <Text style={styles.totalVal}>{formatIdr(order.totalPrice)}</Text>
@@ -247,7 +267,9 @@ function CheckoutBody({ orderId }: { orderId: string }) {
         />
         {phase === 'awaiting_webhook' ? (
           <Text style={styles.webhookHint}>
-            Kode pickup muncul otomatis setelah pembayaran terverifikasi server.
+            {isDelivery
+              ? 'Pelacakan GPS driver aktif otomatis setelah pembayaran terverifikasi server.'
+              : 'Kode pickup muncul otomatis setelah pembayaran terverifikasi server.'}
           </Text>
         ) : null}
       </View>

@@ -35,8 +35,8 @@ import { formatWeight, formatWibDateTime } from '@/lib/format';
 import { colors, radius } from '@/theme/tokens';
 
 type Partner = {
-  kind: 'merchant' | 'processor';
-  entityId: Id<'merchants'> | Id<'processors'>;
+  kind: 'merchant' | 'processor' | 'driver';
+  entityId: Id<'merchants'> | Id<'processors'> | Id<'drivers'>;
   ownerId: Id<'users'>;
   ownerName: string;
   ownerEmail: string;
@@ -224,10 +224,15 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
     sessionToken,
     kind: 'processor',
   });
+  const driverPending = useQuery(api.admin.listPendingVerifications, {
+    sessionToken,
+    kind: 'driver',
+  });
   const accounts = useQuery(api.admin.listUsers, { sessionToken });
 
   const verifyMerchant = useMutation(api.admin.verifyMerchant);
   const verifyProcessor = useMutation(api.admin.verifyProcessor);
+  const verifyDriver = useMutation(api.admin.verifyDriver);
   const rejectAccount = useMutation(api.admin.rejectAccount);
   const suspendUser = useMutation(api.admin.suspendUser);
 
@@ -242,6 +247,7 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
   if (
     merchantPending === undefined ||
     processorPending === undefined ||
+    driverPending === undefined ||
     accounts === undefined
   ) {
     return (
@@ -288,10 +294,16 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
             merchantId: partner.entityId as Id<'merchants'>,
             note,
           });
-        } else {
+        } else if (partner.kind === 'processor') {
           await verifyProcessor({
             sessionToken,
             processorId: partner.entityId as Id<'processors'>,
+            note,
+          });
+        } else {
+          await verifyDriver({
+            sessionToken,
+            driverId: partner.entityId as Id<'drivers'>,
             note,
           });
         }
@@ -325,7 +337,8 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
     }
   };
 
-  const pendingTotal = merchantPending.length + processorPending.length;
+  const pendingTotal =
+    merchantPending.length + processorPending.length + driverPending.length;
 
   return (
     <View style={{ gap: 14 }}>
@@ -344,6 +357,7 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
             [
               ['Merchant', merchantPending],
               ['Organic Processor', processorPending],
+              ['Driver Pengantar', driverPending],
             ] as readonly [string, Partner[]][]
           ).map(([label, list]) => (
             <View key={label} style={{ gap: 10 }}>
@@ -602,7 +616,7 @@ export function AdminVerificationsScreen() {
     <ScreenScrollView>
       <PageHeader
         title="Verifikasi mitra"
-        description="Setujui, tolak, tangguhkan, dan aktifkan kembali Merchant atau Organic Processor."
+        description="Setujui, tolak, tangguhkan, dan aktifkan kembali Merchant, Organic Processor, atau Driver."
       />
       <QueryErrorBoundary title="Antrean verifikasi tidak dapat dimuat">
         {sessionToken ? (

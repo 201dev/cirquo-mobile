@@ -27,7 +27,10 @@ import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { QueryErrorBoundary } from '@/components/common/common-chrome';
 import { RescueItemCard } from '@/components/common/rescue-item-card';
-import { ReserveSheet } from '@/components/common/reserve-sheet';
+import {
+  ReserveSheet,
+  type ReserveConfirmation,
+} from '@/components/common/reserve-sheet';
 import { StatusBadge } from '@/components/common/status-badge';
 import { AppButton, AppSkeleton } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
@@ -175,7 +178,8 @@ function ItemDetailBody({ id }: { id: string }) {
     setIsSheetOpen(true);
   };
 
-  const handleReserve = async (quantity: number) => {
+  const handleReserve = async (payload: ReserveConfirmation) => {
+    const { quantity } = payload;
     if (!hasStock || quantity < 1 || quantity > item.remainingQuantity) return;
 
     try {
@@ -184,6 +188,10 @@ function ItemDetailBody({ id }: { id: string }) {
       const orderId = await reserve({
         surplusItemId: item._id,
         quantity,
+        fulfillmentMode: payload.fulfillmentMode,
+        deliveryAddress: payload.deliveryAddress,
+        deliveryLatitude: payload.deliveryLatitude,
+        deliveryLongitude: payload.deliveryLongitude,
         idempotencyKey,
         sessionToken: sessionToken || undefined,
       });
@@ -341,6 +349,8 @@ function ItemDetailBody({ id }: { id: string }) {
           name: item.name,
           merchantName: item.merchant.name,
           merchantAddress: item.merchant.address,
+          merchantLatitude: item.merchant.latitude,
+          merchantLongitude: item.merchant.longitude,
           currentPrice: item.currentPrice,
           remainingQuantity: item.remainingQuantity,
           weightPerItemGrams: item.weightPerItemGrams,
