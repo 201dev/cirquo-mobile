@@ -8,7 +8,6 @@ const mixedImage = require('@/assets/categories/rescue-mixed.webp') as ImageSour
 const produceImage = require('@/assets/rescue-produce.webp') as ImageSourcePropType;
 const proteinImage = require('@/assets/categories/rescue-protein.webp') as ImageSourcePropType;
 
-export const HERO_LANDING_IMAGE = require('@/assets/landing/hero.png') as ImageSourcePropType;
 export const HERO_CONSUMER_IMAGE = require('@/assets/cirquo-hero.webp') as ImageSourcePropType;
 export const MASCOT_LEDGER_IMAGE = require('@/assets/mascot/mascot-ledger.webp') as ImageSourcePropType;
 
