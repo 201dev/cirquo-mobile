@@ -6,8 +6,8 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from 'convex/react';
-import { launchImageLibrary, type Asset } from 'react-native-image-picker';
-import { Calculator, ImagePlus } from 'lucide-react-native';
+import { type Asset } from 'react-native-image-picker';
+import { Calculator, Camera, ImagePlus, Trash2 } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { PageHeader } from '@/components/common/common-chrome';
@@ -27,6 +27,7 @@ import { DIETARY_OPTIONS } from '@/lib/discovery';
 import { getAppError } from '@/lib/errors';
 import { formatIdr } from '@/lib/format';
 import { MATERIAL_TYPES, suggestRescuePrice } from '@/lib/pricing';
+import { pickProductPhoto, type PhotoSource } from '@/lib/product-photo';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius } from '@/theme/tokens';
 
@@ -128,6 +129,7 @@ export default function CreateSurplusScreen() {
   );
 
   const [pickedAsset, setPickedAsset] = useState<Asset | null>(null);
+  const [isPickingPhoto, setIsPickingPhoto] = useState(false);
   const [submitAction, setSubmitAction] = useState<SubmitAction>('publish');
   const [hasManualPrice, setHasManualPrice] = useState(false);
 
@@ -204,14 +206,18 @@ export default function CreateSurplusScreen() {
     }
   }, [hasManualPrice, setValue, suggestion.suggestedPrice]);
 
-  const pickImage = async () => {
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      selectionLimit: 1,
-      quality: 0.8,
-    });
-    if (result.assets && result.assets[0]) {
-      setPickedAsset(result.assets[0]);
+  const handlePickPhoto = async (source: PhotoSource) => {
+    if (isPickingPhoto) return;
+    setIsPickingPhoto(true);
+    try {
+      const result = await pickProductPhoto(source);
+      if (result.status === 'picked') {
+        setPickedAsset(result.asset);
+      } else if (result.status === 'error') {
+        toast.error(result.message);
+      }
+    } finally {
+      setIsPickingPhoto(false);
     }
   };
 
@@ -343,20 +349,46 @@ export default function CreateSurplusScreen() {
         <View>
           <AppLabel>Foto Rescue Item (opsional)</AppLabel>
           {pickedAsset?.uri ? (
-            <Image
-              source={{ uri: pickedAsset.uri }}
-              style={styles.previewImg}
-              resizeMode="cover"
-            />
+            <View style={styles.previewWrap}>
+              <Image
+                source={{ uri: pickedAsset.uri }}
+                style={styles.previewImg}
+                resizeMode="cover"
+              />
+              <AppButton
+                variant="ghost"
+                size="sm"
+                title="Hapus foto"
+                leftIcon={<Trash2 size={14} color={colors.destructive} />}
+                onPress={() => setPickedAsset(null)}
+                style={styles.removePhotoBtn}
+              />
+            </View>
           ) : null}
-          <AppButton
-            variant="outline"
-            size="sm"
-            title={pickedAsset ? 'Ganti foto dari galeri' : 'Pilih foto dari galeri'}
-            leftIcon={<ImagePlus size={16} color={colors.foreground} />}
-            onPress={() => void pickImage()}
-            style={{ marginBottom: 8 }}
-          />
+          <View style={[styles.row2, styles.photoActionsRow]}>
+            <AppButton
+              variant="outline"
+              size="sm"
+              disabled={isPickingPhoto || isSubmitting}
+              title={pickedAsset ? 'Foto ulang' : 'Ambil foto'}
+              leftIcon={<Camera size={16} color={colors.foreground} />}
+              onPress={() => {
+                handlePickPhoto('camera').catch(() => undefined);
+              }}
+              style={styles.photoActionBtn}
+            />
+            <AppButton
+              variant="outline"
+              size="sm"
+              disabled={isPickingPhoto || isSubmitting}
+              title={pickedAsset ? 'Ganti galeri' : 'Dari galeri'}
+              leftIcon={<ImagePlus size={16} color={colors.foreground} />}
+              onPress={() => {
+                handlePickPhoto('gallery').catch(() => undefined);
+              }}
+              style={styles.photoActionBtn}
+            />
+          </View>
           <Controller
             control={control}
             name="imageUrl"
@@ -646,12 +678,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  previewWrap: {
+    marginBottom: 8,
+  },
   previewImg: {
     width: '100%',
     height: 160,
     borderRadius: radius.md,
-    marginBottom: 8,
     backgroundColor: colors.muted,
+  },
+  removePhotoBtn: {
+    alignSelf: 'flex-end',
+    marginTop: 4,
+  },
+  photoActionsRow: {
+    marginBottom: 8,
+  },
+  photoActionBtn: {
+    flex: 1,
   },
   pricingCard: {
     marginTop: 16,

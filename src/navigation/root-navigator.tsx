@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   DefaultTheme,
   NavigationContainer,
   useNavigation,
+  useNavigationContainerRef,
 } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
@@ -35,6 +36,7 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import { AppLogo } from '@/components/common/app-logo';
+import { CikoChatbot } from '@/components/common/ciko-chatbot';
 import { PageLoader, UnreadBadge } from '@/components/common/common-chrome';
 import { useAuth } from '@/contexts/auth-context';
 import { useUnreadNotificationCount } from '@/features/notifications/use-unread-notifications';
@@ -42,6 +44,7 @@ import type {
   AdminTabParamList,
   ConsumerTabParamList,
   DriverTabParamList,
+  ExploreParams,
   MerchantTabParamList,
   ProcessorTabParamList,
   RootStackParamList,
@@ -502,6 +505,34 @@ function AdminTabs() {
 
 export function RootNavigator() {
   const { user, isLoading } = useAuth();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const [currentRouteName, setCurrentRouteName] = useState<string | undefined>(
+    undefined,
+  );
+
+  const syncCurrentRoute = useCallback(() => {
+    if (!navigationRef.isReady()) return;
+    setCurrentRouteName(navigationRef.getCurrentRoute()?.name);
+  }, [navigationRef]);
+
+  const handleNavigateItem = useCallback(
+    (itemId: string) => {
+      if (!navigationRef.isReady()) return;
+      navigationRef.navigate('ItemDetail', { id: itemId });
+    },
+    [navigationRef],
+  );
+
+  const handleNavigateExplore = useCallback(
+    (params: ExploreParams) => {
+      if (!navigationRef.isReady()) return;
+      navigationRef.navigate('ConsumerMain', {
+        screen: 'Explore',
+        params,
+      });
+    },
+    [navigationRef],
+  );
 
   if (isLoading) {
     return <PageLoader label="Memuat sesi Cirquo..." />;
@@ -541,8 +572,14 @@ export function RootNavigator() {
   const stackKey = `${user?.role ?? 'guest'}-${user?.profile?.verificationStatus ?? 'none'}`;
 
   return (
-    <NavigationContainer theme={navTheme}>
-      <Stack.Navigator
+    <View style={styles.rootWrap}>
+      <NavigationContainer
+        ref={navigationRef}
+        theme={navTheme}
+        onReady={syncCurrentRoute}
+        onStateChange={syncCurrentRoute}
+      >
+        <Stack.Navigator
         key={stackKey}
         initialRouteName={initialRouteName}
         screenOptions={{
@@ -666,11 +703,20 @@ export function RootNavigator() {
           options={{ headerShown: false }}
         />
       </Stack.Navigator>
-    </NavigationContainer>
+      </NavigationContainer>
+      <CikoChatbot
+        currentRouteName={currentRouteName ?? initialRouteName}
+        onNavigateItem={handleNavigateItem}
+        onNavigateExplore={handleNavigateExplore}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  rootWrap: {
+    flex: 1,
+  },
   headerLeftRow: {
     flexDirection: 'row',
     alignItems: 'center',

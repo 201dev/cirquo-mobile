@@ -34,6 +34,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Cirquo memerlukan akses kamera agar Mitra Usaha dapat memotret foto produk Rescue Item.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Cirquo memerlukan akses galeri foto agar Mitra Usaha dapat mengunggah foto produk Rescue Item.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>RCTNewArchEnabled</key>

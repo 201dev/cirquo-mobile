@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as authInternal from "../authInternal.js";
 import type * as authNode from "../authNode.js";
+import type * as ciko from "../ciko.js";
 import type * as crons from "../crons.js";
 import type * as deliveries from "../deliveries.js";
 import type * as discovery from "../discovery.js";
@@ -48,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   authInternal: typeof authInternal;
   authNode: typeof authNode;
+  ciko: typeof ciko;
   crons: typeof crons;
   deliveries: typeof deliveries;
   discovery: typeof discovery;
