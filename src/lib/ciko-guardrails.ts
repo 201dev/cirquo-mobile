@@ -1,7 +1,15 @@
 import type { DietaryTag } from './discovery';
 import { formatDistance, formatIdr, formatPickupWindow } from './format';
 import type { MaterialType } from './pricing';
-import type { ExploreParams } from '../navigation/types';
+
+export type CikoExploreParams = {
+  q?: string;
+  category?: MaterialType | 'all';
+  distance?: '30000' | '2000' | '3000' | '5000';
+  price?: 'all' | '15000' | '20000' | '30000';
+  pickup?: 'all' | 'before_18' | 'after_18';
+  dietary?: 'all' | DietaryTag;
+};
 
 export const CIKO_NAME = 'Ciko';
 export const CIKO_MAX_MESSAGE_LENGTH = 500;
@@ -393,8 +401,8 @@ export function matchCatalogItems(
 
 export function buildExploreParamsFromPreferences(
   prefs: CikoFoodPreferences,
-): ExploreParams | undefined {
-  const params: ExploreParams = {};
+): CikoExploreParams | undefined {
+  const params: CikoExploreParams = {};
   if (prefs.materialTypes.length === 1) params.category = prefs.materialTypes[0];
   if (prefs.dietaryTags.length === 1) params.dietary = prefs.dietaryTags[0];
   if (prefs.maxPriceIdr !== undefined) {

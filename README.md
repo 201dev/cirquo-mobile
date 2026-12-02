@@ -12,6 +12,7 @@ Seluruh peran dan alur utama Cirquo tersedia secara native:
 - **Merchant**: Ringkasan Dampak Material, Daftar Rescue Item, Buat Rescue Item (Dynamic Rescue Pricing live preview + upload foto galeri ke Convex Storage), Detail Rescue Item (terbitkan draf + pilih Organic Processor untuk batch recovery), Antrean Pickup (penanda `Diantar Driver` & konfirmasi pickup 6 digit untuk ambil sendiri), Dampak Merchant, dan Notifikasi.
 - **Organic Processor**: Ringkasan Kapasitas & Outcome, Antrean Recovery (Ditawarkan / Diterima / Ditimbang + countdown offer), Detail Batch (terima/tolak offer, catat intake terukur, catat outcome & process loss), Riwayat Outcome, Profil Kapasitas & Routing, dan Notifikasi.
 - **Admin**: Ringkasan Platform & Kualitas Data (termasuk jumlah Driver aktif), Verifikasi Mitra (approve/reject/suspend/reinstate untuk Merchant, Organic Processor, dan Driver), Moderasi Rescue Item, Material Flow Ledger Inspector (cek konservasi berat & kelengkapan + inspeksi timeline per item), Operasi Admin (manual reroute & dispute order), dan Notifikasi.
+- **Asisten AI Ciko**: Tombol floating shortcut di kanan bawah untuk tanya jawab seputar fitur aplikasi Cirquo Mobile dan pencarian preferensi makanan / Rescue Item aktif menggunakan model Gemini AI Studio (`gemini-2.5-flash`), lengkap dengan guardrail ketat dan proteksi anti-jailbreak.
 
 ## Setup Convex Standalone
 
@@ -34,6 +35,8 @@ Seluruh peran dan alur utama Cirquo tersedia secara native:
 5. Set Environment Variables di **Convex Dashboard → Settings → Environment Variables**:
    - `MIDTRANS_SERVER_KEY`: Server Key Midtrans Sandbox milikmu (wajib untuk transaksi & verifikasi webhook)
    - `APP_URL`: `https://<deployment-kamu>.convex.site`
+   - `GEMINI_API_KEY`: API Key dari Google AI Studio untuk chatbot AI **Ciko** (saat masih placeholder `YOUR_GEMINI_AI_STUDIO_API_KEY` atau kosong, Ciko tetap berjalan dalam mode placeholder aman berbasis katalog & FAQ Cirquo)
+   - `GEMINI_MODEL` *(opsional)*: Default `gemini-2.5-flash`
 6. Di **Midtrans Sandbox Dashboard → Settings → Configuration → Payment Notification URL**, arahkan ke:
    ```text
    https://<deployment-kamu>.convex.site/midtrans/webhook
