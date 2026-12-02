@@ -36,10 +36,10 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { useDriverGps } from '@/features/delivery/use-driver-gps';
+import { useStartVoipCall } from '@/features/delivery/use-start-voip-call';
 import { getErrorMessage } from '@/lib/errors';
 import { formatDistance, formatIdr, formatKg, formatWibTime } from '@/lib/format';
 import { calculateHaversineDistanceMeters } from '@/lib/geo';
-import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import type { DriverTabParamList } from '@/navigation/types';
 import { colors, radius } from '@/theme/tokens';
 
@@ -54,6 +54,7 @@ function ActiveDeliveryBody() {
   const completeStop = useMutation(api.deliveries.completeStop);
   const cancelBatch = useMutation(api.deliveries.cancelBatch);
   const gps = useDriverGps(batch?._id, Boolean(batch));
+  const { startVoipCall, isStarting: isStartingCall } = useStartVoipCall();
 
   const [submittingKey, setSubmittingKey] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -61,7 +62,7 @@ function ActiveDeliveryBody() {
     orderId: Id<'orders'>;
     name: string;
     label: string;
-    phone?: string;
+    targetRole: 'merchant' | 'consumer';
     itemName: string;
   } | null>(null);
 
@@ -320,7 +321,7 @@ function ActiveDeliveryBody() {
                           orderId: stop.orderId,
                           name: stop.label,
                           label: isPickup ? 'Merchant' : 'Konsumen',
-                          phone: stop.contactPhone,
+                          targetRole: isPickup ? 'merchant' : 'consumer',
                           itemName: stop.itemName,
                         })
                       }
@@ -329,15 +330,14 @@ function ActiveDeliveryBody() {
                     <AppButton
                       size="sm"
                       variant="outline"
-                      disabled={!sanitizePhoneForDial(stop.contactPhone)}
-                      title={isPickup ? 'Telepon Merchant' : 'Telepon Konsumen'}
+                      disabled={isStartingCall}
+                      title={isPickup ? 'VoIP Merchant' : 'VoIP Konsumen'}
                       leftIcon={<Phone size={14} color={colors.foreground} />}
                       onPress={() => {
-                        openPhoneDialer(stop.contactPhone)
-                          .then((res) => {
-                            if (!res.ok) toast.error(res.message);
-                          })
-                          .catch(() => undefined);
+                        startVoipCall(
+                          stop.orderId,
+                          isPickup ? 'merchant' : 'consumer',
+                        ).catch(() => undefined);
                       }}
                       style={styles.contactBtn}
                     />
@@ -393,7 +393,7 @@ function ActiveDeliveryBody() {
         viewerRole="driver"
         counterpartyName={chatTarget?.name ?? ''}
         counterpartyLabel={chatTarget?.label ?? 'Pesanan'}
-        counterpartyPhone={chatTarget?.phone}
+        counterpartyRole={chatTarget?.targetRole}
         itemName={chatTarget?.itemName}
       />
     </View>

@@ -19,10 +19,13 @@ import type { Id } from '../../../convex/_generated/dataModel';
 import { QueryErrorBoundary } from '@/components/common/common-chrome';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import {
+  useStartVoipCall,
+  type VoipTargetRole,
+} from '@/features/delivery/use-start-voip-call';
 import { isConvexConfigured } from '@/lib/convex';
 import { getErrorMessage } from '@/lib/errors';
 import { formatWibTime } from '@/lib/format';
-import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import { colors, radius, shadowCard } from '@/theme/tokens';
 
 export type OrderChatRole = 'consumer' | 'merchant' | 'driver';
@@ -34,7 +37,7 @@ export type OrderChatModalProps = {
   viewerRole: OrderChatRole;
   counterpartyName: string;
   counterpartyLabel: string;
-  counterpartyPhone?: string | null;
+  counterpartyRole?: VoipTargetRole;
   itemName?: string;
 };
 
@@ -69,13 +72,14 @@ function OrderChatConnectedBody({
   viewerRole,
   counterpartyName,
   counterpartyLabel,
-  counterpartyPhone,
+  counterpartyRole,
   itemName,
   onClose,
 }: Omit<OrderChatModalProps, 'open' | 'orderId'> & { orderId: Id<'orders'> }) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { sessionToken } = useAuth();
+  const { startVoipCall, isStarting: isStartingCall } = useStartVoipCall();
   const chatData = useQuery(
     api.orderChat.listMessages,
     sessionToken ? { orderId, sessionToken } : 'skip',
@@ -86,8 +90,6 @@ function OrderChatConnectedBody({
   const [isSending, setIsSending] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const canDial = Boolean(sanitizePhoneForDial(counterpartyPhone));
 
   const inputBarPaddingStyle = useMemo(
     () => ({
@@ -117,12 +119,10 @@ function OrderChatConnectedBody({
     }
   }, [messageCount, scheduleScrollToEnd]);
 
-  const handleDial = useCallback(async () => {
-    const res = await openPhoneDialer(counterpartyPhone);
-    if (!res.ok) {
-      toast.error(res.message);
-    }
-  }, [counterpartyPhone, toast]);
+  const handleVoipCall = useCallback(async () => {
+    onClose();
+    await startVoipCall(orderId, counterpartyRole);
+  }, [counterpartyRole, onClose, orderId, startVoipCall]);
 
   const handleSend = useCallback(
     async (rawText: string) => {
@@ -175,20 +175,21 @@ function OrderChatConnectedBody({
           </View>
 
           <View style={styles.headerActions}>
-            {canDial ? (
+            {canSend ? (
               <Pressable
+                disabled={isStartingCall}
                 onPress={() => {
-                  handleDial().catch(() => undefined);
+                  handleVoipCall().catch(() => undefined);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Telepon ${counterpartyName}`}
+                accessibilityLabel={`Telepon VoIP ${counterpartyName}`}
                 style={({ pressed }) => [
                   styles.callBtn,
                   pressed && styles.callBtnPressed,
                 ]}
               >
                 <Phone size={16} color={colors.white} />
-                <Text style={styles.callBtnText}>Telepon</Text>
+                <Text style={styles.callBtnText}>VoIP</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -344,7 +345,7 @@ export function OrderChatModal({
   viewerRole,
   counterpartyName,
   counterpartyLabel,
-  counterpartyPhone,
+  counterpartyRole,
   itemName,
 }: OrderChatModalProps) {
   if (!open || !orderId || !isConvexConfigured) {
@@ -371,7 +372,7 @@ export function OrderChatModal({
             viewerRole={viewerRole}
             counterpartyName={counterpartyName}
             counterpartyLabel={counterpartyLabel}
-            counterpartyPhone={counterpartyPhone}
+            counterpartyRole={counterpartyRole}
             itemName={itemName}
             onClose={onClose}
           />

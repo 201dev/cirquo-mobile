@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { useStartVoipCall } from '@/features/delivery/use-start-voip-call';
 import { useCurrentLocation } from '@/features/discovery/use-current-location';
 import {
   useCancelReservation,
@@ -52,7 +53,6 @@ import {
   formatWibDate,
   formatWibTime,
 } from '@/lib/format';
-import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import {
   rescueItemImageForMaterialType,
   toReactNativeImageSource,
@@ -128,7 +128,7 @@ function PickupCodePanel({ code }: { code: string }) {
 
 function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
   const { sessionToken } = useAuth();
-  const toast = useToast();
+  const { startVoipCall, isStarting: isStartingCall } = useStartVoipCall();
   const [chatOpen, setChatOpen] = useState(false);
   const tracking = useQuery(
     api.deliveries.getOrderTracking,
@@ -231,15 +231,18 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
               <AppButton
                 size="sm"
                 variant="outline"
-                disabled={!sanitizePhoneForDial(tracking.driver.phone)}
-                title="Telepon Driver"
-                leftIcon={<Phone size={15} color={colors.foreground} />}
+                loading={isStartingCall}
+                disabled={isStartingCall}
+                title="Telepon VoIP"
+                leftIcon={
+                  !isStartingCall ? (
+                    <Phone size={15} color={colors.foreground} />
+                  ) : undefined
+                }
                 onPress={() => {
-                  openPhoneDialer(tracking.driver?.phone)
-                    .then((res) => {
-                      if (!res.ok) toast.error(res.message);
-                    })
-                    .catch(() => undefined);
+                  startVoipCall(order._id as Id<'orders'>, 'driver').catch(
+                    () => undefined,
+                  );
                 }}
                 style={styles.driverContactBtn}
               />
@@ -261,7 +264,7 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
           viewerRole="consumer"
           counterpartyName={tracking.driver.name}
           counterpartyLabel="Driver"
-          counterpartyPhone={tracking.driver.phone}
+          counterpartyRole="driver"
           itemName={order.itemName}
         />
       ) : null}

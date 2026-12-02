@@ -38,6 +38,7 @@ import type * as recoveryBatches from "../recoveryBatches.js";
 import type * as seed from "../seed.js";
 import type * as surplusItems from "../surplusItems.js";
 import type * as users from "../users.js";
+import type * as voipCalls from "../voipCalls.js";
 
 import type {
   ApiFromModules,
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   surplusItems: typeof surplusItems;
   users: typeof users;
+  voipCalls: typeof voipCalls;
 }>;
 
 /**

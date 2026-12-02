@@ -356,6 +356,44 @@ export default defineSchema({
     createdAt: v.number(),
   }).index('by_order_and_created_at', ['orderId', 'createdAt']),
 
+  orderCalls: defineTable({
+    orderId: v.id('orders'),
+    callerId: v.id('users'),
+    callerRole: v.union(
+      v.literal('consumer'),
+      v.literal('merchant'),
+      v.literal('driver'),
+    ),
+    callerName: v.string(),
+    calleeId: v.id('users'),
+    calleeRole: v.union(
+      v.literal('consumer'),
+      v.literal('merchant'),
+      v.literal('driver'),
+    ),
+    calleeName: v.string(),
+    provider: v.union(v.literal('livekit'), v.literal('webrtc_p2p')),
+    roomName: v.string(),
+    status: v.union(
+      v.literal('ringing'),
+      v.literal('connected'),
+      v.literal('ended'),
+      v.literal('declined'),
+      v.literal('missed'),
+    ),
+    offerSdp: v.optional(v.string()),
+    answerSdp: v.optional(v.string()),
+    callerIceCandidates: v.optional(v.array(v.string())),
+    calleeIceCandidates: v.optional(v.array(v.string())),
+    createdAt: v.number(),
+    answeredAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    endedBy: v.optional(v.id('users')),
+  })
+    .index('by_order_and_created_at', ['orderId', 'createdAt'])
+    .index('by_callee_and_status', ['calleeId', 'status'])
+    .index('by_caller_and_status', ['callerId', 'status']),
+
   recoveryBatches: defineTable({
     merchantId: v.id('merchants'),
     surplusItemId: v.id('surplusItems'),

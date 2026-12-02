@@ -17,15 +17,16 @@ import {
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { useStartVoipCall } from '@/features/delivery/use-start-voip-call';
 import { getErrorMessage } from '@/lib/errors';
 import { formatIdr, formatPickupWindow, formatWibDate } from '@/lib/format';
-import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import { pickupCodeSchema } from '@/lib/validations';
 import { colors, radius } from '@/theme/tokens';
 
 export default function MerchantPickupScreen() {
   const toast = useToast();
   const { sessionToken } = useAuth();
+  const { startVoipCall, isStarting: isStartingCall } = useStartVoipCall();
   const pendingPickups = useQuery(
     api.orders.listForMerchant,
     sessionToken ? { sessionToken } : 'skip',
@@ -39,7 +40,6 @@ export default function MerchantPickupScreen() {
   const [chatTarget, setChatTarget] = useState<{
     orderId: Id<'orders'>;
     driverName: string;
-    driverPhone?: string;
     itemName: string;
   } | null>(null);
 
@@ -182,7 +182,6 @@ export default function MerchantPickupScreen() {
                           setChatTarget({
                             orderId: order._id,
                             driverName: order.driverName ?? 'Driver Cirquo',
-                            driverPhone: order.driverPhone,
                             itemName: order.itemName,
                           })
                         }
@@ -191,15 +190,13 @@ export default function MerchantPickupScreen() {
                       <AppButton
                         size="sm"
                         variant="outline"
-                        disabled={!sanitizePhoneForDial(order.driverPhone)}
-                        title="Telepon Driver"
+                        disabled={isStartingCall}
+                        title="Telepon VoIP"
                         leftIcon={<Phone size={14} color={colors.foreground} />}
                         onPress={() => {
-                          openPhoneDialer(order.driverPhone)
-                            .then((res) => {
-                              if (!res.ok) toast.error(res.message);
-                            })
-                            .catch(() => undefined);
+                          startVoipCall(order._id, 'driver').catch(
+                            () => undefined,
+                          );
                         }}
                         style={styles.driverBtn}
                       />
@@ -219,7 +216,7 @@ export default function MerchantPickupScreen() {
         viewerRole="merchant"
         counterpartyName={chatTarget?.driverName ?? ''}
         counterpartyLabel="Driver"
-        counterpartyPhone={chatTarget?.driverPhone}
+        counterpartyRole="driver"
         itemName={chatTarget?.itemName}
       />
     </ScreenScrollView>
