@@ -11,9 +11,14 @@ import {
 } from 'lucide-react-native';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
+import { AlertBanner } from '@/components/common/common-chrome';
 import { ImpactBreakdown } from '@/components/common/impact-breakdown';
 import { SummaryCard } from '@/components/common/summary-card';
-import { AppButton, AppSkeleton } from '@/components/ui/primitives';
+import {
+  AppButton,
+  AppSkeleton,
+  TwoColumnGrid,
+} from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { formatIdr, formatInteger, formatKg, formatPercent } from '@/lib/format';
 import { colors, radius } from '@/theme/tokens';
@@ -38,11 +43,11 @@ export function MerchantImpactSummary({
 
   if (summary === undefined) {
     return (
-      <View style={styles.skeletonGrid}>
+      <TwoColumnGrid>
         {[0, 1, 2, 3, 4, 5].map((idx) => (
-          <AppSkeleton key={idx} height={108} style={styles.gridItem} />
+          <AppSkeleton key={idx} height={108} borderRadius={radius.xl} />
         ))}
-      </View>
+      </TwoColumnGrid>
     );
   }
 
@@ -69,25 +74,19 @@ export function MerchantImpactSummary({
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Dampak material</Text>
-        <Text style={styles.sectionSub}>
-          Diperbarui otomatis dari Material Flow Ledger · {summary.methodologyVersion}
-        </Text>
-      </View>
+      <Text style={styles.sectionSub}>
+        Diperbarui otomatis dari Material Flow Ledger · {summary.methodologyVersion}
+      </Text>
 
       {!summary.integrity.isValid ? (
-        <View style={styles.warningBox}>
-          <Text style={styles.warningText}>
-            {summary.integrity.issues.length} catatan ledger perlu diperiksa.
-            Nilai yang belum dapat dipastikan ditampilkan sebagai —.
-          </Text>
-        </View>
+        <AlertBanner
+          tone="warning"
+          body={`${summary.integrity.issues.length} catatan ledger perlu diperiksa. Nilai yang belum dapat dipastikan ditampilkan sebagai —.`}
+        />
       ) : null}
 
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         <SummaryCard
-          style={styles.gridItem}
           label="Rescue Item tercatat"
           value={formatInteger(summary.listedItemCount)}
           description="Dipublikasikan ke aliran material"
@@ -95,22 +94,19 @@ export function MerchantImpactSummary({
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Berat tercatat"
           value={formatKg(summary.listedGrams)}
           description="Material masuk ke Cirquo"
           icon={<Scale size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Terselamatkan"
           value={formatKg(summary.rescuedGrams)}
-          description="Pickup terkonfirmasi"
+          description="Pickup & antar selesai"
           icon={<Recycle size={16} color={colors.primary} />}
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Terolah"
           value={valueOrDash(summary.recoveredGrams, formatKg)}
           description="Output Processor"
@@ -118,7 +114,6 @@ export function MerchantImpactSummary({
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Residu"
           value={valueOrDash(summary.residualGrams, formatKg)}
           description="Dilaporkan terpisah"
@@ -126,7 +121,6 @@ export function MerchantImpactSummary({
           tone="amber"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Dalam proses"
           value={valueOrDash(summary.inProgressGrams, formatKg)}
           description="Belum ada outcome akhir"
@@ -134,7 +128,6 @@ export function MerchantImpactSummary({
           tone="blue"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Circularity rate"
           value={valueOrDash(summary.circularityRatePercent, formatPercent)}
           description="Rescued + Recovered"
@@ -142,21 +135,20 @@ export function MerchantImpactSummary({
           tone="blue"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Pendapatan terealisasi"
           value={valueOrDash(summary.revenueRecoveredIdr, formatIdr)}
           description="Nilai pickup Rescued"
           icon={<CircleDollarSign size={16} color={colors.primary} />}
         />
-        <SummaryCard
-          style={{ width: '100%' }}
-          label="Estimated CO2e avoided"
-          value={valueOrDash(summary.estimatedCo2eGrams, formatKg)}
-          description={`Estimasi berdasarkan ${summary.methodologyVersion}, bukan pengukuran langsung`}
-          icon={<Leaf size={16} color={colors.inProgress} />}
-          tone="blue"
-        />
-      </View>
+      </TwoColumnGrid>
+
+      <SummaryCard
+        label="Estimated CO2e avoided"
+        value={valueOrDash(summary.estimatedCo2eGrams, formatKg)}
+        description={`Estimasi berdasarkan ${summary.methodologyVersion}, bukan pengukuran langsung`}
+        icon={<Leaf size={16} color={colors.inProgress} />}
+        tone="blue"
+      />
 
       <ImpactBreakdown
         rescuedGrams={summary.rescuedGrams}

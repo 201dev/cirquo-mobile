@@ -68,48 +68,47 @@ export default function MerchantPickupScreen() {
     <ScreenScrollView>
       <PageHeader
         title="Konfirmasi pickup"
-        description="Masukkan kode 6 digit yang ditunjukkan konsumen saat tiba di merchant."
+        description="Masukkan kode 6 digit yang ditunjukkan konsumen atau driver saat mengambil pesanan."
       />
 
       <AppCard style={{ marginBottom: 18, gap: 10 }}>
-        <AppLabel>Kode pickup</AppLabel>
+        <AppLabel>Kode pickup (6 digit)</AppLabel>
         <Text style={styles.selectedInfo}>
           {selectedOrder
             ? `${selectedOrder.itemName} · ${selectedOrder.consumerName}`
             : 'Pilih pesanan dari antrean di bawah terlebih dahulu.'}
         </Text>
-        <View style={styles.inputRow}>
-          <AppInput
-            value={code}
-            onChangeText={(text) => {
-              setCode(text.replace(/\D/g, '').slice(0, 6));
-              setCodeError(null);
-            }}
-            placeholder="000000"
-            keyboardType="number-pad"
-            maxLength={6}
-            hasError={Boolean(codeError)}
-            style={styles.codeInput}
-          />
-          <AppButton
-            loading={isSubmitting}
-            disabled={!selectedOrder || isSubmitting}
-            title="Konfirmasi"
-            leftIcon={
-              !isSubmitting ? (
-                <KeyRound size={16} color={colors.white} />
-              ) : undefined
-            }
-            onPress={() => void submit()}
-          />
-        </View>
+        <AppInput
+          value={code}
+          onChangeText={(text) => {
+            setCode(text.replace(/\D/g, '').slice(0, 6));
+            setCodeError(null);
+          }}
+          placeholder="000000"
+          keyboardType="number-pad"
+          maxLength={6}
+          hasError={Boolean(codeError)}
+          style={styles.codeInput}
+        />
+        <AppButton
+          size="lg"
+          loading={isSubmitting}
+          disabled={!selectedOrder || isSubmitting}
+          title="Konfirmasi pickup"
+          leftIcon={
+            !isSubmitting ? (
+              <KeyRound size={16} color={colors.white} />
+            ) : undefined
+          }
+          onPress={() => void submit()}
+        />
         <FieldError message={codeError} />
       </AppCard>
 
       <Text style={styles.queueTitle}>Menunggu pickup</Text>
       <Text style={styles.queueSub}>
-        Pilih pesanan yang sudah dibayar. Kode hanya diverifikasi saat konsumen
-        menunjukkannya.
+        Pilih pesanan yang sudah dibayar. Verifikasi kode saat konsumen atau
+        driver tiba di lokasi.
       </Text>
 
       <View style={{ marginTop: 12, gap: 10 }}>
@@ -133,11 +132,13 @@ export default function MerchantPickupScreen() {
                 style={[styles.orderCard, active && styles.orderCardActive]}
               >
                 <View style={styles.orderHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.orderTitle}>{order.itemName}</Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={2} style={styles.orderTitle}>
+                      {order.itemName}
+                    </Text>
                     <View style={styles.consumerRow}>
                       <UserRound size={14} color={colors.mutedForeground} />
-                      <Text style={styles.consumerName}>
+                      <Text numberOfLines={1} style={styles.consumerName}>
                         {order.consumerName}
                         {order.fulfillmentMode === 'delivery'
                           ? ' · Diantar Driver'
@@ -167,17 +168,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.mutedForeground,
   },
-  inputRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-  },
   codeInput: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: 4,
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: 6,
     textAlign: 'center',
+    minHeight: 52,
   },
   queueTitle: {
     fontSize: 17,
@@ -204,15 +200,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   orderCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
     backgroundColor: colors.card,
     padding: 14,
   },
   orderCardActive: {
     borderColor: colors.primary,
-    borderWidth: 2,
     backgroundColor: colors.leaf50,
   },
   orderHeader: {
@@ -232,10 +227,13 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   consumerName: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 13,
     color: colors.mutedForeground,
   },
   orderPrice: {
+    flexShrink: 0,
     fontSize: 14,
     fontWeight: '700',
     color: colors.foreground,

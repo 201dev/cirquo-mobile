@@ -114,20 +114,27 @@ const navTheme = {
 
 function useSharedTabScreenOptions() {
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(8, insets.bottom);
+  const bottomInset = Math.max(10, insets.bottom);
   return {
-    tabBarActiveTintColor: colors.primary,
-    tabBarInactiveTintColor: colors.mutedForeground,
+    tabBarActiveTintColor: colors.brandGreen,
+    tabBarInactiveTintColor: colors.ink500,
     tabBarStyle: {
       backgroundColor: colors.card,
-      borderTopColor: colors.border,
-      height: 54 + bottomInset,
+      borderTopColor: 'rgba(15, 45, 25, 0.08)',
+      borderTopWidth: 1,
+      height: 58 + bottomInset,
       paddingBottom: bottomInset,
-      paddingTop: 6,
+      paddingTop: 8,
+      elevation: 10,
+      shadowColor: '#0B2E17',
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 12,
     },
     tabBarLabelStyle: {
       fontSize: 11,
-      fontWeight: '600' as const,
+      fontWeight: '700' as const,
+      marginTop: 2,
     },
   };
 }

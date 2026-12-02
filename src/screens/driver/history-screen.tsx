@@ -48,14 +48,14 @@ function DriverHistoryBody() {
       />
       <View style={styles.statsRow}>
         <SummaryCard
-          style={{ flex: 1 }}
+          style={{ flex: 1, minWidth: 0 }}
           label="Batch selesai"
           value={String(batches.length)}
           description="Trip pengantaran hemat"
           icon={<Route size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={{ flex: 1 }}
+          style={{ flex: 1, minWidth: 0 }}
           label="Pesanan diantar"
           value={String(totalOrders)}
           description="Tercatat terselamatkan"
@@ -107,7 +107,7 @@ export default function DriverHistoryScreen() {
     <ScreenScrollView>
       <PageHeader
         title="Riwayat Pengantaran"
-        description="Daftar batch pengantaran makanan sisa yang telah kamu selesaikan."
+        description="Daftar batch pengantaran makanan surplus yang telah kamu selesaikan."
       />
       <QueryErrorBoundary title="Riwayat pengantaran tidak dapat dimuat">
         <DriverHistoryBody />
@@ -147,15 +147,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
   },
   batchTitle: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 14,
     fontWeight: '700',
     color: colors.foreground,
   },
   batchMeta: {
+    flexShrink: 0,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.primary,
   },
   merchants: {

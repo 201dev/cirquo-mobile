@@ -94,17 +94,17 @@ export const spacing = {
 } as const;
 
 export const shadowCard = {
-  shadowColor: colors.ink900,
-  shadowOffset: { width: 0, height: 1 },
+  shadowColor: '#0B2E17',
+  shadowOffset: { width: 0, height: 2 },
   shadowOpacity: 0.06,
-  shadowRadius: 3,
-  elevation: 1,
+  shadowRadius: 8,
+  elevation: 2,
 } as const;
 
 export const shadowRaised = {
-  shadowColor: colors.ink900,
+  shadowColor: '#0B2E17',
   shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.14,
-  shadowRadius: 14,
-  elevation: 4,
+  shadowOpacity: 0.12,
+  shadowRadius: 16,
+  elevation: 5,
 } as const;

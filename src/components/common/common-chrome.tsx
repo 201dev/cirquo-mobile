@@ -5,8 +5,16 @@ import {
   StyleSheet,
   Text,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
-import { AlertCircle, MapPin, RefreshCw, WifiOff } from 'lucide-react-native';
+import {
+  AlertCircle,
+  ChevronDown,
+  MapPin,
+  RefreshCw,
+  WifiOff,
+} from 'lucide-react-native';
 import { AppButton } from '@/components/ui/primitives';
 import { useCurrentLocation } from '@/features/discovery/use-current-location';
 import { colors, radius } from '@/theme/tokens';
@@ -15,15 +23,27 @@ export function PageHeader({
   title,
   description,
   action,
+  compact = false,
+  style,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  compact?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={styles.pageHeader}>
+    <View
+      style={[
+        styles.pageHeader,
+        compact && styles.pageHeaderCompact,
+        style,
+      ]}
+    >
       <View style={styles.pageHeaderRow}>
-        <Text style={styles.pageTitle}>{title}</Text>
+        <Text numberOfLines={2} style={styles.pageTitle}>
+          {title}
+        </Text>
         {action ? <View style={styles.pageAction}>{action}</View> : null}
       </View>
       {description ? (
@@ -64,9 +84,16 @@ export function UnreadBadge({ count }: { count: number }) {
   );
 }
 
-export function LocationChip({ withRadius = false }: { withRadius?: boolean }) {
+export function LocationChip({
+  withRadius = false,
+  variant = 'light',
+}: {
+  withRadius?: boolean;
+  variant?: 'light' | 'dark';
+}) {
   const { label, isFallback, status, refresh } = useCurrentLocation();
   const isResolving = status === 'resolving';
+  const isDark = variant === 'dark';
 
   return (
     <Pressable
@@ -74,14 +101,24 @@ export function LocationChip({ withRadius = false }: { withRadius?: boolean }) {
       disabled={isResolving}
       accessibilityRole="button"
       accessibilityLabel="Perbarui lokasi"
-      style={({ pressed }) => [styles.locationChip, pressed && { opacity: 0.75 }]}
+      style={({ pressed }) => [
+        styles.locationChip,
+        isDark && styles.locationChipDark,
+        pressed && { opacity: 0.78 },
+      ]}
     >
       {isResolving ? (
-        <ActivityIndicator size="small" color={colors.brandGreen} />
+        <ActivityIndicator
+          size="small"
+          color={isDark ? colors.white : colors.brandGreen}
+        />
       ) : (
-        <MapPin size={14} color={colors.brandGreen} />
+        <MapPin size={14} color={isDark ? colors.brandYellow : colors.brandGreen} />
       )}
-      <Text numberOfLines={1} style={styles.locationText}>
+      <Text
+        numberOfLines={1}
+        style={[styles.locationText, isDark && styles.locationTextDark]}
+      >
         {isResolving && isFallback
           ? 'Mencari lokasi...'
           : isFallback
@@ -89,6 +126,10 @@ export function LocationChip({ withRadius = false }: { withRadius?: boolean }) {
             : label}
         {withRadius && !(isResolving && isFallback) ? ' · 30 km' : ''}
       </Text>
+      <ChevronDown
+        size={13}
+        color={isDark ? 'rgba(255,255,255,0.85)' : colors.ink500}
+      />
     </Pressable>
   );
 }
@@ -183,16 +224,22 @@ export class QueryErrorBoundary extends Component<
 
 const styles = StyleSheet.create({
   pageHeader: {
-    marginBottom: 16,
+    marginBottom: 14,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  pageHeaderCompact: {
+    marginBottom: 8,
   },
   pageHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
   },
   pageTitle: {
     flex: 1,
+    minWidth: 0,
     fontSize: 22,
     fontWeight: '800',
     color: colors.foreground,
@@ -257,20 +304,27 @@ const styles = StyleSheet.create({
   locationChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    maxWidth: 230,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: 5,
+    maxWidth: 235,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(27, 172, 75, 0.45)',
-    backgroundColor: colors.card,
+    borderColor: 'rgba(27, 172, 75, 0.28)',
+    backgroundColor: colors.leaf50,
+  },
+  locationChipDark: {
+    backgroundColor: 'rgba(9, 48, 22, 0.34)',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   locationText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: colors.foreground,
+    fontWeight: '700',
+    color: colors.leaf900,
     flexShrink: 1,
+  },
+  locationTextDark: {
+    color: colors.white,
   },
   banner: {
     flexDirection: 'row',

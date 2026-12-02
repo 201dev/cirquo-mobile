@@ -44,6 +44,14 @@ const STATUS_CONFIG = {
   },
 } as const;
 
+const ROLE_LABELS: Record<string, string> = {
+  merchant: 'Mitra Usaha (Merchant)',
+  processor: 'Mitra Pengolah Organik',
+  driver: 'Mitra Driver',
+  consumer: 'Konsumen',
+  admin: 'Admin',
+};
+
 export default function PendingVerificationScreen() {
   const { user, logout } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -82,14 +90,16 @@ export default function PendingVerificationScreen() {
           <Text style={styles.metaLabel}>Masuk sebagai</Text>
           <Text style={styles.userName}>{user.name}</Text>
           <Text style={styles.metaSub}>{user.email}</Text>
-          <Text style={styles.roleTag}>Peran: {user.role}</Text>
+          <Text style={styles.roleTag}>
+            Peran: {ROLE_LABELS[user.role] ?? user.role}
+          </Text>
         </AppCard>
       ) : null}
 
       {verificationStatus === 'pending' ? (
         <View style={styles.nextBox}>
           <ShieldCheck size={20} color={colors.primary} style={{ marginTop: 2 }} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.nextTitle}>Apa selanjutnya?</Text>
             <Text style={styles.nextBody}>
               Status di halaman ini akan diperbarui otomatis setelah admin
@@ -144,7 +154,7 @@ export default function PendingVerificationScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 28,
+    paddingTop: 16,
   },
   iconWrap: {
     width: 56,

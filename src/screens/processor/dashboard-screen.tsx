@@ -26,6 +26,7 @@ import {
   AppProgress,
   AppSkeleton,
   ScreenScrollView,
+  TwoColumnGrid,
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { formatInteger, formatKg, formatPercent } from '@/lib/format';
@@ -79,11 +80,11 @@ function ProcessorDashboardBody() {
 
   if (summary === undefined) {
     return (
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         {[0, 1, 2, 3, 4, 5].map((idx) => (
-          <AppSkeleton key={idx} height={106} style={styles.gridItem} />
+          <AppSkeleton key={idx} height={106} borderRadius={radius.xl} />
         ))}
-      </View>
+      </TwoColumnGrid>
     );
   }
 
@@ -102,7 +103,7 @@ function ProcessorDashboardBody() {
           menawarkan batch ke fasilitasmu berdasarkan material, radius, dan
           kapasitas harian.
         </Text>
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 14 }}>
           <AppButton
             size="sm"
             title="Buka antrean"
@@ -144,9 +145,8 @@ function ProcessorDashboardBody() {
         />
       ) : null}
 
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         <SummaryCard
-          style={styles.gridItem}
           label="Offer aktif"
           value={formatInteger(ops.offeredBatchCount)}
           description="Menunggu keputusan"
@@ -154,21 +154,18 @@ function ProcessorDashboardBody() {
           tone="blue"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Menunggu intake"
           value={formatInteger(ops.acceptedBatchCount)}
           description="Batch sudah diterima"
           icon={<ClipboardCheck size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Menunggu outcome"
           value={formatInteger(ops.collectedBatchCount)}
           description="Intake sudah diukur"
           icon={<Scale size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Batch terproses"
           value={formatInteger(ops.processedBatchCount)}
           description="Outcome final tercatat"
@@ -176,7 +173,6 @@ function ProcessorDashboardBody() {
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Intake terukur"
           value={valueOrDash(ops.totalMeasuredIntakeGrams, formatKg)}
           description="Dari INTAKE_ACCEPTED"
@@ -184,7 +180,6 @@ function ProcessorDashboardBody() {
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Efisiensi recovery"
           value={valueOrDash(ops.recoveryEfficiencyPercent, formatPercent)}
           description="Output usable / intake"
@@ -192,7 +187,6 @@ function ProcessorDashboardBody() {
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Residu terukur"
           value={valueOrDash(summary.residualGrams, formatKg)}
           description={`Laju residu ${valueOrDash(ops.residualRatePercent, formatPercent)}`}
@@ -200,14 +194,13 @@ function ProcessorDashboardBody() {
           tone="amber"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Estimated CO2e"
           value={valueOrDash(summary.estimatedCo2eGrams, formatKg)}
           description={summary.methodologyVersion}
           icon={<Leaf size={16} color={colors.inProgress} />}
           tone="blue"
         />
-      </View>
+      </TwoColumnGrid>
 
       <AppCard style={{ gap: 10 }}>
         <View style={styles.capHeader}>
@@ -329,11 +322,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitle: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 15,
     fontWeight: '700',
     color: colors.foreground,
   },
   capNum: {
+    flexShrink: 0,
     fontSize: 13,
     fontWeight: '700',
     color: colors.primary,

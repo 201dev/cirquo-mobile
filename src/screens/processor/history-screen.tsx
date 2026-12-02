@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from 'convex/react';
-import { Sprout } from 'lucide-react-native';
+import { ChevronRight, Sprout } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import {
   PageHeader,
@@ -23,15 +23,24 @@ import { colors, radius } from '@/theme/tokens';
 function HistoryBody() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { sessionToken, user } = useAuth();
+  const isVerified = user?.profile?.verificationStatus === 'verified';
   const batches = useQuery(
     api.recoveryBatches.listQueue,
-    sessionToken && user?.profile?.verificationStatus === 'verified'
-      ? { sessionToken, tab: 'collected' }
-      : 'skip',
+    sessionToken && isVerified ? { sessionToken, tab: 'collected' } : 'skip',
   );
 
+  if (!isVerified) {
+    return (
+      <View style={styles.emptyBox}>
+        <Text style={styles.emptyText}>
+          Riwayat outcome tersedia setelah profil fasilitas terverifikasi.
+        </Text>
+      </View>
+    );
+  }
+
   if (batches === undefined) {
-    return <AppSkeleton height={160} borderRadius={radius.lg} />;
+    return <AppSkeleton height={160} borderRadius={radius.xl} />;
   }
 
   const processed = batches.filter((b) => b.status === 'processed');
@@ -51,29 +60,33 @@ function HistoryBody() {
         <Pressable
           key={batch._id}
           onPress={() => navigation.navigate('RecoveryDetail', { id: batch._id })}
+          style={({ pressed }) => [pressed && { opacity: 0.9 }]}
         >
           <AppCard style={{ gap: 10 }}>
             <View style={styles.row}>
               <View style={styles.iconBox}>
                 <Sprout size={19} color={colors.primary} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{batch.itemName}</Text>
-                <Text style={styles.sub}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={styles.title}>
+                  {batch.itemName}
+                </Text>
+                <Text numberOfLines={1} style={styles.sub}>
                   {batch.merchantName}
                   {batch.completedAt ? ` · ${formatWibDate(batch.completedAt)}` : ''}
                 </Text>
               </View>
               <StatusBadge status={batch.status} />
+              <ChevronRight size={16} color={colors.ink500} style={{ flexShrink: 0 }} />
             </View>
             <View style={styles.metricsRow}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.metricLabel}>Output usable</Text>
                 <Text style={styles.metricVal}>
                   {formatKg(batch.outputWeightGrams ?? 0)}
                 </Text>
               </View>
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.metricLabel}>Residual</Text>
                 <Text style={styles.metricVal}>
                   {formatKg(batch.residualWeightGrams ?? 0)}

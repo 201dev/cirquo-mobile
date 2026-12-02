@@ -143,15 +143,19 @@ function ProcessorProfileBody() {
   return (
     <View style={{ gap: 14 }}>
       <PageHeader
+        compact
         title="Profil kapasitas"
         description="Berlaku untuk offer Circular Routing berikutnya; batch yang sudah diterima tidak berubah."
         action={<StatusBadge status={profile.verificationStatus} />}
+        style={{ marginBottom: 0 }}
       />
 
       <AppCard style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <Settings2 size={18} color={colors.primary} />
-          <Text style={styles.cardTitle}>{profile.name}</Text>
+          <Settings2 size={18} color={colors.primary} style={{ flexShrink: 0 }} />
+          <Text numberOfLines={2} style={[styles.cardTitle, { flex: 1, minWidth: 0 }]}>
+            {profile.name}
+          </Text>
         </View>
         <Controller
           control={control}

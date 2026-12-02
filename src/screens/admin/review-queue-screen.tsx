@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useMutation, useQuery } from 'convex/react';
 import { Check, FileWarning, ShieldCheck, X } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
@@ -414,7 +414,10 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
         title={copy?.title}
         description={copy?.description}
       >
-        <View style={{ gap: 12 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: 12, paddingBottom: 8 }}
+        >
           <View>
             <Text style={styles.partnerName}>{decision?.partner.name}</Text>
             <Text style={styles.tiny}>
@@ -460,7 +463,7 @@ function VerificationQueueBody({ sessionToken }: { sessionToken: string }) {
               style={{ flex: 1 }}
             />
           </View>
-        </View>
+        </ScrollView>
       </BottomSheetModal>
     </View>
   );
@@ -520,9 +523,11 @@ function ModerationQueueBody({ sessionToken }: { sessionToken: string }) {
               <View style={styles.iconBox}>
                 <FileWarning size={18} color={colors.primary} />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.titleRow}>
-                  <Text style={styles.partnerName}>{item.name}</Text>
+                  <Text numberOfLines={2} style={[styles.partnerName, { flexShrink: 1 }]}>
+                    {item.name}
+                  </Text>
                   <StatusBadge status={item.status} />
                 </View>
                 <Text style={styles.subText}>
@@ -563,7 +568,10 @@ function ModerationQueueBody({ sessionToken }: { sessionToken: string }) {
         title={`Moderasi ${selected?.name ?? ''}`}
         description="Tindakan ini terminal. Material unresolved menjadi Residual, order belum terpenuhi masuk jalur refund, dan event ledger tidak dapat diedit."
       >
-        <View style={{ gap: 12 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: 12, paddingBottom: 8 }}
+        >
           <View>
             <AppLabel required>Alasan untuk Merchant</AppLabel>
             <AppInput
@@ -599,12 +607,12 @@ function ModerationQueueBody({ sessionToken }: { sessionToken: string }) {
               variant="destructive"
               loading={busy}
               disabled={busy || error !== null}
-              title={busy ? 'Memproses...' : 'Konfirmasi moderasi'}
+              title={busy ? 'Memproses...' : 'Moderasi'}
               onPress={() => void submit()}
               style={{ flex: 1 }}
             />
           </View>
-        </View>
+        </ScrollView>
       </BottomSheetModal>
     </View>
   );

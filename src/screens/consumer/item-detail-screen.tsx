@@ -208,115 +208,120 @@ function ItemDetailBody({ id }: { id: string }) {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 110 }}
+        contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
       >
-        <Image
-          source={toReactNativeImageSource(
-            item.imageUrl || rescueItemImageForMaterialType(item.materialType),
-          )}
-          style={styles.heroImage}
-          resizeMode="cover"
-        />
-
-        <View style={styles.badgeRow}>
-          <StatusBadge status={hasStock ? 'active' : 'sold_out'} />
-          <View style={styles.discountPill}>
-            <Text style={styles.discountPillText}>
-              Hemat {item.discountPercentage}%
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          onPress={() =>
-            navigation.navigate('ConsumerMerchant', {
-              merchantId: item.merchant._id,
-            })
-          }
-          style={styles.merchantLink}
-        >
-          <Store size={15} color={colors.primary} />
-          <Text numberOfLines={1} style={styles.merchantLinkText}>
-            {item.merchant.name}
-          </Text>
-          <ChevronRight size={16} color={colors.primary} />
-        </Pressable>
-
-        <Text style={styles.itemTitle}>{item.name}</Text>
-
-        <View style={styles.priceRow}>
-          <Text style={styles.currentPrice}>{formatIdr(item.currentPrice)}</Text>
-          <Text style={styles.originalPrice}>
-            {formatIdr(item.originalPrice)}
-          </Text>
-        </View>
-
-        <Text style={styles.description}>
-          {item.description || 'Makanan surplus berkualitas dari merchant ini.'}
-        </Text>
-
-        <View style={styles.infoPanel}>
-          <View style={styles.infoItem}>
-            <Clock3 size={18} color={colors.primary} style={{ marginTop: 2 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.infoTitle}>
-                {formatWibDay(item.pickupStartAt)}
-              </Text>
-              <Text style={styles.infoSub}>
-                {formatPickupWindow(item.pickupStartAt, item.pickupEndAt)}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.infoItem}>
-            <MapPin size={18} color={colors.primary} style={{ marginTop: 2 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.infoTitle}>Ambil di merchant</Text>
-              <Text style={styles.infoSub}>
-                {item.merchant.address}
-                {distanceMeters !== null
-                  ? ` · ${formatDistance(distanceMeters)} dari lokasimu`
-                  : ''}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionLabel}>Preferensi pangan</Text>
-          <View style={styles.tagsWrap}>
-            {item.dietaryTags.length > 0 ? (
-              item.dietaryTags.map((tag: string) => (
-                <View key={tag} style={styles.tagChip}>
-                  <Text style={styles.tagText}>{tag}</Text>
-                </View>
-              ))
-            ) : (
-              <Text style={styles.mutedText}>Tidak ada tag.</Text>
+        <View style={styles.heroWrap}>
+          <Image
+            source={toReactNativeImageSource(
+              item.imageUrl || rescueItemImageForMaterialType(item.materialType),
             )}
+            style={styles.heroImage}
+            resizeMode="cover"
+          />
+          <View style={styles.heroOverlayBadges}>
+            <StatusBadge status={hasStock ? 'active' : 'sold_out'} />
+            <View style={styles.discountPill}>
+              <Text style={styles.discountPillText}>
+                Hemat {item.discountPercentage}%
+              </Text>
+            </View>
           </View>
-          <View style={styles.disclaimerRow}>
-            <Info size={14} color={colors.mutedForeground} style={{ marginTop: 2 }} />
-            <Text style={styles.disclaimerText}>
-              Informasi ini membantu penyaringan preferensi, bukan jaminan
-              keamanan alergi.
+        </View>
+
+        <View style={styles.detailSheet}>
+          <Pressable
+            onPress={() =>
+              navigation.navigate('ConsumerMerchant', {
+                merchantId: item.merchant._id,
+              })
+            }
+            style={styles.merchantLink}
+          >
+            <Store size={15} color={colors.primary} />
+            <Text numberOfLines={1} style={styles.merchantLinkText}>
+              {item.merchant.name}
+            </Text>
+            <ChevronRight size={16} color={colors.primary} />
+          </Pressable>
+
+          <Text style={styles.itemTitle}>{item.name}</Text>
+
+          <View style={styles.priceRow}>
+            <Text style={styles.currentPrice}>{formatIdr(item.currentPrice)}</Text>
+            {item.originalPrice > item.currentPrice ? (
+              <Text style={styles.originalPrice}>
+                {formatIdr(item.originalPrice)}
+              </Text>
+            ) : null}
+          </View>
+
+          <Text style={styles.description}>
+            {item.description || 'Makanan surplus berkualitas dari merchant ini.'}
+          </Text>
+
+          <View style={styles.infoPanel}>
+            <View style={styles.infoItem}>
+              <Clock3 size={18} color={colors.primary} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.infoTitle}>
+                  {formatWibDay(item.pickupStartAt)}
+                </Text>
+                <Text style={styles.infoSub}>
+                  {formatPickupWindow(item.pickupStartAt, item.pickupEndAt)}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.infoItem}>
+              <MapPin size={18} color={colors.primary} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.infoTitle}>Pickup atau antar driver</Text>
+                <Text style={styles.infoSub}>
+                  {item.merchant.address}
+                  {distanceMeters !== null
+                    ? ` · ${formatDistance(distanceMeters)} dari lokasimu`
+                    : ''}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionLabel}>Preferensi pangan</Text>
+            <View style={styles.tagsWrap}>
+              {item.dietaryTags.length > 0 ? (
+                item.dietaryTags.map((tag: string) => (
+                  <View key={tag} style={styles.tagChip}>
+                    <Text style={styles.tagText}>{tag}</Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.mutedText}>Tidak ada tag.</Text>
+              )}
+            </View>
+            <View style={styles.disclaimerRow}>
+              <Info size={14} color={colors.mutedForeground} style={{ marginTop: 2 }} />
+              <Text style={styles.disclaimerText}>
+                Informasi ini membantu penyaringan preferensi, bukan jaminan
+                keamanan alergi.
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.stockBox}>
+            <Text style={styles.sectionLabel}>Ketersediaan</Text>
+            <Text style={styles.mutedText}>
+              {hasStock
+                ? `${item.remainingQuantity} paket tersisa · ${formatWeight(item.weightPerItemGrams)} per paket`
+                : 'Semua paket sudah habis direservasi.'}
             </Text>
           </View>
-        </View>
 
-        <View style={styles.stockBox}>
-          <Text style={styles.sectionLabel}>Ketersediaan</Text>
-          <Text style={styles.mutedText}>
-            {hasStock
-              ? `${item.remainingQuantity} paket tersisa · ${formatWeight(item.weightPerItemGrams)} per paket`
-              : 'Semua paket sudah habis direservasi.'}
-          </Text>
+          <MoreFromMerchant
+            merchantId={item.merchant._id}
+            merchantName={item.merchant.name}
+            excludeItemId={item._id}
+          />
         </View>
-
-        <MoreFromMerchant
-          merchantId={item.merchant._id}
-          merchantName={item.merchant.name}
-          excludeItemId={item._id}
-        />
       </ScrollView>
 
       {/* Sticky Thumb-Reachable Action Bar */}
@@ -372,31 +377,44 @@ export default function ItemDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroImage: {
+  heroWrap: {
     width: '100%',
     aspectRatio: 4 / 3,
-    borderRadius: radius.xl,
     backgroundColor: colors.muted,
+    position: 'relative',
   },
-  badgeRow: {
-    marginTop: 14,
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroOverlayBadges: {
+    position: 'absolute',
+    left: 16,
+    bottom: 28,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+  detailSheet: {
+    marginTop: -18,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    backgroundColor: colors.background,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+  },
   discountPill: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.brandYellow,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
   },
   discountPillText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
+    fontWeight: '800',
+    color: colors.brandCharcoal,
   },
   merchantLink: {
-    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

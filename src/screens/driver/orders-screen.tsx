@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useMutation, useQuery } from 'convex/react';
@@ -19,12 +19,7 @@ import {
   PageHeader,
   QueryErrorBoundary,
 } from '@/components/common/common-chrome';
-import {
-  AppButton,
-  AppCard,
-  AppSkeleton,
-  ScreenScrollView,
-} from '@/components/ui/primitives';
+import { AppButton, AppCard, AppSkeleton } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { useDriverGps } from '@/features/delivery/use-driver-gps';
@@ -116,157 +111,184 @@ function DriverOrdersBody() {
     }
   };
 
+  const showStickyClaim = !activeBatch && validSelectedIds.length > 0;
+
   return (
-    <View style={{ gap: 14 }}>
-      <AppCard style={styles.gpsCard}>
-        <View style={styles.gpsRow}>
-          <Navigation size={18} color={colors.primary} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.gpsTitle}>
-              {gps.coords
-                ? 'GPS Driver Aktif'
-                : gps.status === 'denied'
-                  ? 'Izin GPS belum diberikan'
-                  : 'Mengambil posisi GPS...'}
-            </Text>
-            <Text style={styles.gpsSub}>
-              {driverLat.toFixed(5)}, {driverLng.toFixed(5)}
-              {gps.coords?.accuracyMeters
-                ? ` · akurasi ±${gps.coords.accuracyMeters} m`
-                : ' (perkiraan)'}
-            </Text>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollBody,
+          showStickyClaim && { paddingBottom: 130 },
+        ]}
+      >
+        <PageHeader
+          title="Ambil Order Hemat"
+          description="Gabungkan beberapa titik pengambilan merchant dan antar sekaligus searah."
+        />
+
+        <View style={{ gap: 14 }}>
+          <AppCard style={styles.gpsCard}>
+            <View style={styles.gpsRow}>
+              <Navigation size={18} color={colors.primary} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.gpsTitle}>
+                  {gps.coords
+                    ? 'GPS Driver Aktif'
+                    : gps.status === 'denied'
+                      ? 'Izin GPS belum diberikan'
+                      : 'Mengambil posisi GPS...'}
+                </Text>
+                <Text numberOfLines={1} style={styles.gpsSub}>
+                  {fallbackLoc.label}
+                  {gps.coords?.accuracyMeters
+                    ? ` · akurasi ±${gps.coords.accuracyMeters} m`
+                    : ' (perkiraan)'}
+                </Text>
+              </View>
+              <AppButton
+                variant="outline"
+                size="sm"
+                title="Perbarui"
+                leftIcon={<RefreshCw size={13} color={colors.foreground} />}
+                onPress={() => void gps.refreshNow()}
+              />
+            </View>
+          </AppCard>
+
+          {activeBatch ? (
+            <View style={styles.activeBanner}>
+              <Route size={20} color={colors.primary} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.activeTitle}>
+                  Kamu sedang mengantar batch aktif ({activeBatch.orderCount} pesanan)
+                </Text>
+                <Text style={styles.activeSub}>
+                  Selesaikan semua titik pengantaran aktif sebelum mengambil batch baru.
+                </Text>
+                <AppButton
+                  size="sm"
+                  title="Buka Pengantaran Aktif"
+                  onPress={() => navigation.navigate('DriverActive')}
+                  style={{ marginTop: 10, alignSelf: 'flex-start' }}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.sectionHeader}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.sectionTitle}>Pesanan siap dijemput</Text>
+              <Text style={styles.sectionSub}>
+                Pilih hingga {MAX_BATCH_ORDERS} titik searah untuk diantar
+                sekaligus.
+              </Text>
+            </View>
+            {availableOrders && availableOrders.length > 0 && !activeBatch ? (
+              <AppButton
+                variant="secondary"
+                size="sm"
+                title="Pilih otomatis"
+                onPress={autoSelectNearby}
+              />
+            ) : null}
           </View>
-          <AppButton
-            variant="outline"
-            size="sm"
-            title="Perbarui"
-            leftIcon={<RefreshCw size={13} color={colors.foreground} />}
-            onPress={() => void gps.refreshNow()}
-          />
-        </View>
-      </AppCard>
 
-      {activeBatch ? (
-        <View style={styles.activeBanner}>
-          <Route size={20} color={colors.primary} style={{ marginTop: 2 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.activeTitle}>
-              Kamu sedang mengantar batch aktif ({activeBatch.orderCount} pesanan)
-            </Text>
-            <Text style={styles.activeSub}>
-              Selesaikan semua titik pengantaran aktif sebelum mengambil batch baru.
-            </Text>
-            <AppButton
-              size="sm"
-              title="Buka Pengantaran Aktif"
-              onPress={() => navigation.navigate('DriverActive')}
-              style={{ marginTop: 10, alignSelf: 'flex-start' }}
-            />
-          </View>
-        </View>
-      ) : null}
-
-      <View style={styles.sectionHeader}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.sectionTitle}>Pesanan siap dijemput</Text>
-          <Text style={styles.sectionSub}>
-            Pilih hingga {MAX_BATCH_ORDERS} titik searah (konsep batch hemat) untuk
-            diantar sekaligus.
-          </Text>
-        </View>
-        {availableOrders && availableOrders.length > 0 && !activeBatch ? (
-          <AppButton
-            variant="secondary"
-            size="sm"
-            title="Pilih otomatis"
-            onPress={autoSelectNearby}
-          />
-        ) : null}
-      </View>
-
-      {availableOrders === undefined ? (
-        <View style={{ gap: 10 }}>
-          {[0, 1, 2].map((idx) => (
-            <AppSkeleton key={idx} height={124} borderRadius={radius.lg} />
-          ))}
-        </View>
-      ) : availableOrders.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <Package size={30} color={colors.mutedForeground} />
-          <Text style={styles.emptyTitle}>Belum ada pesanan antar</Text>
-          <Text style={styles.emptySub}>
-            Pesanan konsumen yang sudah dibayar dengan mode Pengantaran Driver
-            akan muncul otomatis di sini.
-          </Text>
-        </View>
-      ) : (
-        <View style={{ gap: 10 }}>
-          {availableOrders.map((order) => {
-            const selected = validSelectedIds.includes(order._id);
-            return (
-              <Pressable
-                key={order._id}
-                disabled={Boolean(activeBatch)}
-                onPress={() => toggleOrder(order._id)}
-                style={[
-                  styles.orderCard,
-                  selected && styles.orderCardSelected,
-                  activeBatch && { opacity: 0.6 },
-                ]}
-              >
-                <View style={styles.orderTop}>
-                  <View
+          {availableOrders === undefined ? (
+            <View style={{ gap: 10 }}>
+              {[0, 1, 2].map((idx) => (
+                <AppSkeleton key={idx} height={124} borderRadius={radius.xl} />
+              ))}
+            </View>
+          ) : availableOrders.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Package size={30} color={colors.mutedForeground} />
+              <Text style={styles.emptyTitle}>Belum ada pesanan antar</Text>
+              <Text style={styles.emptySub}>
+                Pesanan konsumen yang sudah dibayar dengan mode Pengantaran Driver
+                akan muncul otomatis di sini.
+              </Text>
+            </View>
+          ) : (
+            <View style={{ gap: 10 }}>
+              {availableOrders.map((order) => {
+                const selected = validSelectedIds.includes(order._id);
+                return (
+                  <Pressable
+                    key={order._id}
+                    disabled={Boolean(activeBatch)}
+                    onPress={() => toggleOrder(order._id)}
                     style={[
-                      styles.checkbox,
-                      selected && styles.checkboxSelected,
+                      styles.orderCard,
+                      selected && styles.orderCardSelected,
+                      activeBatch && { opacity: 0.6 },
                     ]}
                   >
-                    {selected ? (
-                      <Check size={14} color={colors.white} strokeWidth={3} />
-                    ) : null}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.itemName}>{order.itemName}</Text>
-                    <Text style={styles.itemMeta}>
-                      {order.quantity} paket · {formatKg(order.rescuedWeightGrams)}
-                      {order.deliveryFeeIdr > 0
-                        ? ` · Ongkir +${formatIdr(order.deliveryFeeIdr)}`
-                        : ''}
-                    </Text>
-                  </View>
-                  {order.distanceFromDriverMeters !== null ? (
-                    <View style={styles.distBadge}>
-                      <Text style={styles.distBadgeText}>
-                        {formatDistance(order.distanceFromDriverMeters)}
-                      </Text>
+                    <View style={styles.orderTop}>
+                      <View
+                        style={[
+                          styles.checkbox,
+                          selected && styles.checkboxSelected,
+                        ]}
+                      >
+                        {selected ? (
+                          <Check size={14} color={colors.white} strokeWidth={3} />
+                        ) : null}
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={2} style={styles.itemName}>
+                          {order.itemName}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.itemMeta}>
+                          {order.quantity} paket · {formatKg(order.rescuedWeightGrams)}
+                          {order.deliveryFeeIdr > 0
+                            ? ` · Ongkir +${formatIdr(order.deliveryFeeIdr)}`
+                            : ''}
+                        </Text>
+                      </View>
+                      {order.distanceFromDriverMeters !== null ? (
+                        <View style={styles.distBadge}>
+                          <Text style={styles.distBadgeText}>
+                            {formatDistance(order.distanceFromDriverMeters)}
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
-                  ) : null}
-                </View>
 
-                <View style={styles.routePoints}>
-                  <View style={styles.pointRow}>
-                    <Store size={14} color={colors.primary} style={{ marginTop: 2 }} />
-                    <Text numberOfLines={2} style={styles.pointText}>
-                      <Text style={styles.pointBold}>Ambil: </Text>
-                      {order.merchantName} — {order.merchantAddress}
-                    </Text>
-                  </View>
-                  <View style={styles.pointRow}>
-                    <MapPin size={14} color="#D97706" style={{ marginTop: 2 }} />
-                    <Text numberOfLines={2} style={styles.pointText}>
-                      <Text style={styles.pointBold}>Antar ({order.consumerName}): </Text>
-                      {order.deliveryAddress} ({formatDistance(order.tripDistanceMeters)})
-                    </Text>
-                  </View>
-                </View>
-              </Pressable>
-            );
-          })}
+                    <View style={styles.routePoints}>
+                      <View style={styles.pointRow}>
+                        <Store size={14} color={colors.primary} style={{ marginTop: 2 }} />
+                        <Text numberOfLines={2} style={styles.pointText}>
+                          <Text style={styles.pointBold}>Ambil: </Text>
+                          {order.merchantName} — {order.merchantAddress}
+                        </Text>
+                      </View>
+                      <View style={styles.pointRow}>
+                        <MapPin size={14} color="#D97706" style={{ marginTop: 2 }} />
+                        <Text numberOfLines={2} style={styles.pointText}>
+                          <Text style={styles.pointBold}>Antar ({order.consumerName}): </Text>
+                          {order.deliveryAddress} ({formatDistance(order.tripDistanceMeters)})
+                        </Text>
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {gps.status === 'denied' ? (
+            <AlertBanner
+              tone="warning"
+              title="GPS perangkat dibutuhkan"
+              body="Izinkan akses lokasi agar posisi live-mu dapat dipantau konsumen saat mengantar."
+            />
+          ) : null}
         </View>
-      )}
+      </ScrollView>
 
-      {!activeBatch && validSelectedIds.length > 0 ? (
-        <AppCard style={styles.claimBar}>
+      {showStickyClaim ? (
+        <View style={styles.stickyClaimWrap}>
           <Text style={styles.claimSummary}>
             {validSelectedIds.length} pesanan dipilih ({validSelectedIds.length * 2}{' '}
             titik rute)
@@ -285,15 +307,7 @@ function DriverOrdersBody() {
             leftIcon={!isClaiming ? <Route size={18} color={colors.white} /> : undefined}
             onPress={() => void handleClaim()}
           />
-        </AppCard>
-      ) : null}
-
-      {gps.status === 'denied' ? (
-        <AlertBanner
-          tone="warning"
-          title="GPS perangkat dibutuhkan"
-          body="Izinkan akses lokasi agar posisi live-mu dapat dipantau konsumen saat mengantar."
-        />
+        </View>
       ) : null}
     </View>
   );
@@ -301,19 +315,17 @@ function DriverOrdersBody() {
 
 export default function DriverOrdersScreen() {
   return (
-    <ScreenScrollView>
-      <PageHeader
-        title="Ambil Order Hemat"
-        description="Gabungkan beberapa titik pengambilan merchant dan antar sekaligus searah."
-      />
-      <QueryErrorBoundary title="Antrean pengantaran tidak dapat dimuat">
-        <DriverOrdersBody />
-      </QueryErrorBoundary>
-    </ScreenScrollView>
+    <QueryErrorBoundary title="Antrean pengantaran tidak dapat dimuat">
+      <DriverOrdersBody />
+    </QueryErrorBoundary>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollBody: {
+    padding: 16,
+    paddingBottom: 32,
+  },
   gpsCard: {
     padding: 13,
   },
@@ -392,16 +404,15 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   orderCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
     backgroundColor: colors.card,
     padding: 14,
     gap: 10,
   },
   orderCardSelected: {
     borderColor: colors.primary,
-    borderWidth: 2,
     backgroundColor: colors.leaf50,
   },
   orderTop: {
@@ -412,6 +423,7 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 22,
     height: 22,
+    flexShrink: 0,
     borderRadius: 6,
     borderWidth: 1.5,
     borderColor: colors.input,
@@ -434,6 +446,7 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   distBadge: {
+    flexShrink: 0,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: radius.pill,
@@ -457,6 +470,7 @@ const styles = StyleSheet.create({
   },
   pointText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 12,
     lineHeight: 17,
     color: colors.mutedForeground,
@@ -465,10 +479,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.foreground,
   },
-  claimBar: {
-    gap: 10,
-    backgroundColor: colors.secondary,
-    borderColor: colors.rescuedBorder,
+  stickyClaimWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    gap: 8,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(15, 45, 25, 0.1)',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
   },
   claimSummary: {
     fontSize: 12,

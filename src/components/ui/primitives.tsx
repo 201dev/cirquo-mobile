@@ -391,11 +391,12 @@ export function BottomSheetModal({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="slide"
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalBackdrop}
       >
         <Pressable style={styles.modalOverlayTap} onPress={onClose} />
@@ -431,12 +432,43 @@ export function BottomSheetModal({
   );
 }
 
+export function TwoColumnGrid({
+  children,
+  gap = 10,
+  style,
+}: {
+  children: ReactNode;
+  gap?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const items = React.Children.toArray(children);
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += 2) {
+    rows.push(items.slice(i, i + 2));
+  }
+  return (
+    <View style={[{ gap }, style]}>
+      {rows.map((row, rowIndex) => (
+        <View key={rowIndex} style={{ flexDirection: 'row', gap }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{row[0]}</View>
+          <View style={{ flex: 1, minWidth: 0 }}>{row[1] ?? null}</View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function ScreenScrollView({
   children,
   contentContainerStyle,
   safeTop = false,
+  safeBottom = true,
   ...props
-}: ScrollViewProps & { children: ReactNode; safeTop?: boolean }) {
+}: ScrollViewProps & {
+  children: ReactNode;
+  safeTop?: boolean;
+  safeBottom?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView
@@ -449,7 +481,11 @@ export function ScreenScrollView({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          safeBottom && { paddingBottom: Math.max(32, insets.bottom + 18) },
+          contentContainerStyle,
+        ]}
         {...props}
       >
         {children}
@@ -464,11 +500,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: radius.md,
+    borderRadius: 12,
   },
   buttonText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   buttonTextLg: {
     fontSize: 15,
@@ -478,9 +514,9 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
     padding: 16,
     ...shadowCard,
   },
@@ -610,18 +646,18 @@ const styles = StyleSheet.create({
   },
   tabsList: {
     flexDirection: 'row',
-    backgroundColor: colors.muted,
-    borderRadius: radius.md,
+    backgroundColor: colors.ink100,
+    borderRadius: radius.pill,
     padding: 4,
     gap: 4,
   },
   tabTrigger: {
     flex: 1,
-    minHeight: 38,
-    borderRadius: radius.sm,
+    minHeight: 36,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
   },
   tabTriggerActive: {
     backgroundColor: colors.card,

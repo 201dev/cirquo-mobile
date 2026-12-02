@@ -67,8 +67,10 @@ function MerchantSurplusList({ onCreate }: { onCreate: () => void }) {
         >
           <AppCard style={{ padding: 14, gap: 8 }}>
             <View style={styles.topRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.itemName}>{item.name}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={2} style={styles.itemName}>
+                  {item.name}
+                </Text>
                 {item.processingOnly ? (
                   <Text style={styles.processingNote}>
                     Khusus Organic Processor
@@ -80,7 +82,7 @@ function MerchantSurplusList({ onCreate }: { onCreate: () => void }) {
 
             <View style={styles.metaRow}>
               <Clock3 size={13} color={colors.mutedForeground} />
-              <Text style={styles.metaText}>
+              <Text numberOfLines={1} style={styles.metaText}>
                 {formatWibDate(item.pickupStartAt)},{' '}
                 {formatPickupWindow(item.pickupStartAt, item.pickupEndAt)}
               </Text>
@@ -89,9 +91,11 @@ function MerchantSurplusList({ onCreate }: { onCreate: () => void }) {
             <View style={styles.bottomRow}>
               <View style={styles.priceWrap}>
                 <Text style={styles.price}>{formatIdr(item.currentPrice)}</Text>
-                <Text style={styles.originalPrice}>
-                  {formatIdr(item.originalPrice)}
-                </Text>
+                {item.originalPrice > item.currentPrice ? (
+                  <Text numberOfLines={1} style={styles.originalPrice}>
+                    {formatIdr(item.originalPrice)}
+                  </Text>
+                ) : null}
               </View>
               <View style={styles.stockWrap}>
                 <Text style={styles.stockText}>
@@ -130,7 +134,7 @@ export default function MerchantSurplusScreen() {
     <ScreenScrollView>
       <PageHeader
         title="Rescue Item"
-        description={`Kelola surplus yang masuk ke alur circular ${user?.name || 'merchant'}.`}
+        description={`Kelola surplus milik ${user?.profile?.type === 'merchant' ? user.profile.name : user?.name || 'merchant'}.`}
         action={
           <AppButton
             size="sm"
@@ -191,8 +195,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   metaText: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 12,
-    color: colors.mutedForeground,
+    color: colors.ink600,
   },
   bottomRow: {
     marginTop: 4,
@@ -202,11 +208,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   priceWrap: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 8,
+    gap: 6,
   },
   price: {
     fontSize: 15,
@@ -215,10 +224,12 @@ const styles = StyleSheet.create({
   },
   originalPrice: {
     fontSize: 12,
-    color: colors.ink500,
+    color: colors.ink600,
     textDecorationLine: 'line-through',
+    flexShrink: 1,
   },
   stockWrap: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

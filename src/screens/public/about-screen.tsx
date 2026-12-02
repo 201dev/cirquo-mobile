@@ -14,8 +14,8 @@ const FLOW = [
     body: 'Surplus yang masih layak konsumsi dipasang dengan window pickup dan harga yang menurun.',
   },
   {
-    title: 'Konsumen reservasi, lalu ambil sendiri',
-    body: 'Bayar di aplikasi, tunjukkan kode pickup enam digit di lokasi. Tidak ada pengantaran.',
+    title: 'Konsumen reservasi: ambil sendiri atau diantar driver',
+    body: 'Bayar di aplikasi, lalu ambil langsung dengan kode pickup 6 digit di lokasi atau pilih pengantaran batch hemat dengan pelacakan GPS live.',
   },
   {
     title: 'Sisanya masuk Circular Routing',
@@ -28,7 +28,7 @@ const FLOW = [
 ] as const;
 
 const OUTCOMES = [
-  { label: 'Rescued', body: 'Diambil konsumen dan dikonsumsi manusia.' },
+  { label: 'Rescued', body: 'Diambil konsumen atau diantar driver dan dikonsumsi manusia.' },
   { label: 'Recovered', body: 'Terlambat untuk dikonsumsi, tapi masih bisa diolah.' },
   { label: 'Residual', body: 'Tidak bisa diselamatkan maupun diolah. Tetap dicatat.' },
 ] as const;
@@ -36,6 +36,7 @@ const OUTCOMES = [
 const GLOSSARY = [
   { term: 'Rescue Item', body: 'Satu batch surplus dengan berat, harga, dan window pickup sendiri.' },
   { term: 'Mitra Usaha', body: 'Restoran, bakery, katering, atau toko yang menjadi titik pickup.' },
+  { term: 'Driver Batch Hemat', body: 'Mitra pengantar yang menggabungkan pesanan searah dengan pelacakan GPS live.' },
   { term: 'Mitra Pengolah', body: 'Pengolah organik yang menerima material saat jalur konsumsi tertutup.' },
   { term: 'Material Flow Ledger', body: 'Catatan append-only tiap perpindahan material.' },
 ] as const;
@@ -45,18 +46,18 @@ export default function AboutScreen() {
 
   return (
     <ScreenScrollView>
-      <Text style={styles.h1}>Tentang Kami</Text>
       <Text style={styles.lead}>
         Cirquo mengarahkan surplus pangan ke penggunaan terbaik berikutnya, dan
         mencatat setiap perpindahannya.
       </Text>
 
       <View style={styles.section}>
-        <Text style={styles.h2}>Bukan aplikasi pengantaran</Text>
+        <Text style={styles.h2}>Orkestrasi aliran material, bukan sekadar marketplace</Text>
         <Text style={styles.body}>
-          Tidak ada kurir. Konsumen mengambil sendiri di lokasi Mitra Usaha.
-          Yang kami bangun adalah orkestrasi aliran material, dengan marketplace
-          sebagai pintu masuknya.
+          Konsumen bisa mengambil langsung di Mitra Usaha atau memilih
+          pengantaran batch hemat oleh driver. Surplus yang tersisa setelah
+          window berakhir dialihkan otomatis ke Mitra Pengolah dan seluruh
+          perpindahan tercatat di Material Flow Ledger.
         </Text>
       </View>
 
@@ -69,8 +70,10 @@ export default function AboutScreen() {
         <View style={styles.list}>
           {FLOW.map(({ title, body }, index) => (
             <View key={title} style={styles.flowRow}>
-              <Text style={styles.flowNum}>{index + 1}</Text>
-              <View style={{ flex: 1 }}>
+              <View style={styles.flowBadge}>
+                <Text style={styles.flowNum}>{index + 1}</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.itemTitle}>{title}</Text>
                 <Text style={styles.itemBody}>{body}</Text>
               </View>
@@ -173,12 +176,21 @@ const styles = StyleSheet.create({
   flowRow: {
     flexDirection: 'row',
     gap: 12,
+    alignItems: 'flex-start',
+  },
+  flowBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.leaf100,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   flowNum: {
-    fontSize: 18,
+    fontSize: 13,
     fontWeight: '800',
-    color: colors.leaf500,
-    width: 22,
+    color: colors.leaf800,
   },
   defRow: {
     backgroundColor: colors.card,

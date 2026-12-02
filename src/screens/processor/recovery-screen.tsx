@@ -146,15 +146,15 @@ function RecoveryQueueBody() {
               <View style={styles.metaBlock}>
                 <View style={styles.metaRow}>
                   <MapPin size={14} color={colors.primary} />
-                  <Text style={styles.metaText}>{batch.pickupAddress}</Text>
+                  <Text style={styles.metaRowText}>{batch.pickupAddress}</Text>
                 </View>
-                <Text style={styles.metaText}>
+                <Text style={styles.metaLine}>
                   {formatPickupWindow(batch.pickupStartAt, batch.pickupEndAt)} ·{' '}
                   {batch.distanceMeters === null
                     ? 'Jarak belum tersedia'
                     : formatDistance(batch.distanceMeters)}
                 </Text>
-                <Text style={styles.metaText}>
+                <Text style={styles.metaLine}>
                   Percobaan routing {batch.routingAttempts} ·{' '}
                   {batch.declinedProcessorCount} penolakan
                 </Text>
@@ -227,6 +227,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   iconBox: {
     width: 40,
@@ -269,7 +270,19 @@ const styles = StyleSheet.create({
   },
   metaText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13,
     color: colors.foreground,
+  },
+  metaRowText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    color: colors.foreground,
+  },
+  metaLine: {
+    fontSize: 13,
+    color: colors.ink700,
+    lineHeight: 18,
   },
 });
