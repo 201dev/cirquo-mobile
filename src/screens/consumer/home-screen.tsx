@@ -26,14 +26,12 @@ import {
   BadgePercent,
   Bell,
   Clock3,
-  Compass,
   Info,
   Leaf,
   MapPin,
   Search,
   SlidersHorizontal,
   Store,
-  UserPlus,
   Zap,
 } from 'lucide-react-native';
 import { AppLogo } from '@/components/common/app-logo';
@@ -647,27 +645,6 @@ export default function ConsumerHomeScreen() {
                 ? 'Temukan Rescue Item terdekat darimu sebelum waktu pickup berakhir.'
                 : 'Buat akun Cirquo gratis dan temukan Rescue Item terdekat darimu.'}
             </Text>
-            <Pressable
-              onPress={() =>
-                isAuthenticated
-                  ? navigation.navigate('ConsumerMain', { screen: 'Explore' })
-                  : navigation.navigate('Register')
-              }
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.footerCta,
-                pressed && { opacity: 0.9 },
-              ]}
-            >
-              {isAuthenticated ? (
-                <Compass size={17} color="#107333" />
-              ) : (
-                <UserPlus size={17} color="#107333" />
-              )}
-              <Text style={styles.footerCtaText}>
-                {isAuthenticated ? 'Jelajahi Rescue Item' : 'Daftar gratis'}
-              </Text>
-            </Pressable>
 
             <Image
               source={MASCOT_WAVE_IMAGE}
@@ -1107,9 +1084,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandGreen,
   },
   footerMain: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 32,
     paddingBottom: 22,
+    alignItems: 'center',
   },
   footerHeading: {
     fontSize: 24,
@@ -1117,31 +1095,18 @@ const styles = StyleSheet.create({
     lineHeight: 31,
     color: colors.white,
     letterSpacing: -0.4,
+    textAlign: 'center',
   },
   footerSub: {
     marginTop: 8,
+    maxWidth: 320,
     fontSize: 13.5,
     lineHeight: 20,
     color: 'rgba(255,255,255,0.92)',
-  },
-  footerCta: {
-    marginTop: 18,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-  },
-  footerCtaText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#107333',
+    textAlign: 'center',
   },
   footerMascot: {
-    marginTop: 24,
+    marginTop: 22,
     alignSelf: 'center',
     width: 164,
     height: 145,
