@@ -16,6 +16,7 @@ import {
   buildPlaceholderReply,
   CIKO_MAX_HISTORY_TURNS,
   CIKO_MAX_MESSAGE_LENGTH,
+  CIKO_REFUSAL_JAILBREAK,
   evaluateCikoInput,
   extractFoodPreferences,
   matchCatalogItems,
@@ -336,6 +337,12 @@ export const chat = action({
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
 
+    const recommendedIds = new Set(recommendedItems.map((item) => item.id));
+    const prioritizedCatalog = [
+      ...recommendedItems,
+      ...snapshot.items.filter((item) => !recommendedIds.has(item.id)),
+    ];
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
 
@@ -353,7 +360,7 @@ export const chat = action({
               parts: [
                 {
                   text: buildCikoSystemInstruction(
-                    snapshot.items,
+                    prioritizedCatalog,
                     snapshot.userRole,
                   ),
                 },
@@ -409,8 +416,18 @@ export const chat = action({
       }
 
       // Layer 4: Post-LLM output guardrail (leak, delimiter, and code-block filter).
+      const safeReply = sanitizeCikoReply(rawText);
+      if (safeReply === CIKO_REFUSAL_JAILBREAK) {
+        return {
+          reply: safeReply,
+          mode: 'guardrail',
+          blocked: true,
+          recommendedItems: [],
+        };
+      }
+
       return {
-        reply: sanitizeCikoReply(rawText),
+        reply: safeReply,
         mode: 'gemini',
         blocked: false,
         recommendedItems,
