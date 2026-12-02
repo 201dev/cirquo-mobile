@@ -12,6 +12,7 @@ import { AppLogo } from '@/components/common/app-logo';
 import { BackendRequiredNotice } from '@/components/common/common-chrome';
 import {
   AppButton,
+  AppCard,
   AppInput,
   AppLabel,
   FieldError,
@@ -64,15 +65,15 @@ function LoginForm() {
 
   return (
     <ScreenScrollView contentContainerStyle={styles.container}>
-      <AppLogo size={30} />
+      <AppLogo size={28} />
 
-      <Text style={styles.kicker}>Selamat datang kembali</Text>
-      <Text style={styles.title}>Masuk ke Cirquo</Text>
+      <Text style={styles.title}>Selamat datang kembali</Text>
       <Text style={styles.subtitle}>
-        Gunakan akunmu untuk melanjutkan pickup atau pekerjaan operasional.
+        Masuk untuk melanjutkan reservasi, pengantaran, atau pekerjaan
+        operasionalmu.
       </Text>
 
-      <View style={styles.form}>
+      <AppCard style={styles.form}>
         <View>
           <AppLabel>Email</AppLabel>
           <Controller
@@ -120,11 +121,12 @@ function LoginForm() {
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
+                  placeholder="Masukkan kata sandi"
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   textContentType="password"
                   hasError={Boolean(errors.password)}
-                  style={{ flex: 1, paddingRight: 46 }}
+                  style={{ flex: 1, minWidth: 0, paddingRight: 46 }}
                 />
               )}
             />
@@ -156,11 +158,11 @@ function LoginForm() {
           }
           onPress={handleSubmit(onSubmit)}
         />
-      </View>
+      </AppCard>
 
       <View style={styles.footerRow}>
         <Text style={styles.footerText}>Belum punya akun? </Text>
-        <Pressable onPress={() => navigation.navigate('Register')}>
+        <Pressable hitSlop={10} onPress={() => navigation.navigate('Register')}>
           <Text style={styles.footerLink}>Pilih peran dan daftar</Text>
         </Pressable>
       </View>
@@ -181,35 +183,30 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 24,
-  },
-  kicker: {
-    marginTop: 24,
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
+    paddingTop: 14,
   },
   title: {
-    marginTop: 6,
-    fontSize: 28,
+    marginTop: 18,
+    fontSize: 24,
     fontWeight: '800',
     color: colors.foreground,
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    marginTop: 8,
-    fontSize: 14,
+    marginTop: 6,
+    fontSize: 13.5,
     lineHeight: 20,
-    color: colors.mutedForeground,
+    color: colors.ink600,
   },
   form: {
-    marginTop: 26,
+    marginTop: 20,
     gap: 16,
   },
   passwordLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   forgotLink: {
     fontSize: 12,
@@ -224,17 +221,19 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     position: 'absolute',
-    right: 0,
+    right: 2,
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   footerRow: {
-    marginTop: 24,
+    marginTop: 22,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 2,
   },
   footerText: {
     fontSize: 14,

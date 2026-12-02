@@ -162,19 +162,17 @@ function ActiveDeliveryBody() {
       <AppCard style={styles.gpsBar}>
         <View style={styles.gpsRow}>
           <View style={styles.liveDot} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.gpsTitle}>
-              GPS Live Terhubung ({completedCount}/{batch.stops.length} titik selesai)
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={styles.gpsTitle}>
+              GPS Live ({completedCount}/{batch.stops.length} titik selesai)
             </Text>
-            <Text style={styles.gpsSub}>
+            <Text numberOfLines={1} style={styles.gpsSub}>
               {batch.totalEarningsIdr > 0
                 ? `Ongkir batch: ${formatIdr(batch.totalEarningsIdr)} · `
                 : ''}
               {gps.lastSyncedAt
                 ? `Update ${formatWibTime(gps.lastSyncedAt)} WIB`
-                : liveDriverLoc
-                  ? `${liveDriverLoc.latitude.toFixed(5)}, ${liveDriverLoc.longitude.toFixed(5)}`
-                  : 'Menunggu sinyal GPS...'}
+                : 'Menunggu sinyal GPS...'}
             </Text>
           </View>
           <AppButton
@@ -190,7 +188,7 @@ function ActiveDeliveryBody() {
       <DeliveryMap
         driverLocation={liveDriverLoc}
         stops={mapStops}
-        height={400}
+        height={260}
       />
 
       <View style={{ gap: 10 }}>
@@ -238,7 +236,7 @@ function ActiveDeliveryBody() {
                     <Text style={styles.stepNumText}>{idx + 1}</Text>
                   )}
                 </View>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={styles.kindRow}>
                     {isPickup ? (
                       <Store size={13} color={colors.primary} />
@@ -409,6 +407,7 @@ const styles = StyleSheet.create({
   },
   kindRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 5,
   },
@@ -445,11 +444,13 @@ const styles = StyleSheet.create({
   },
   itemPillText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 12,
     fontWeight: '600',
     color: colors.foreground,
   },
   pickupCode: {
+    flexShrink: 0,
     fontSize: 12,
     fontWeight: '800',
     color: colors.primary,
@@ -461,6 +462,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   doneText: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 12,
     fontWeight: '600',
     color: colors.primary,

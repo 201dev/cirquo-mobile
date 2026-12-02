@@ -256,14 +256,16 @@ function RecoveryDetailBody({ id }: { id: string }) {
   return (
     <View style={{ gap: 14 }}>
       <PageHeader
+        compact
         title={batch.itemName}
         description={`Dari ${batch.merchantName}`}
         action={<StatusBadge status={batch.status} />}
+        style={{ marginBottom: 0 }}
       />
 
       <AppCard style={{ gap: 12 }}>
         <Text style={styles.sectionTitle}>Rincian batch</Text>
-        <View style={styles.grid}>
+        <View style={styles.gridRow}>
           <View style={styles.cell}>
             <Text style={styles.metaLabel}>Berat deklarasi Merchant</Text>
             <Text style={styles.bigVal}>{formatKg(batch.offeredWeightGrams)}</Text>
@@ -271,9 +273,20 @@ function RecoveryDetailBody({ id }: { id: string }) {
           <View style={styles.cell}>
             <Text style={styles.metaLabel}>Material</Text>
             <Text style={styles.val}>
-              {batch.materialType.replace(/_/g, ' ')}
+              {({
+                prepared_food: 'Siap santap',
+                bakery: 'Roti & pastry',
+                produce: 'Sayur & buah',
+                dairy: 'Susu & olahan',
+                protein: 'Protein',
+                dry_goods: 'Bahan kering',
+                mixed: 'Campuran',
+              } as Record<string, string>)[batch.materialType] ??
+                batch.materialType.replace(/_/g, ' ')}
             </Text>
           </View>
+        </View>
+        <View style={styles.gridRow}>
           <View style={styles.cell}>
             <Text style={styles.metaLabel}>Jadwal</Text>
             <Text style={styles.val}>
@@ -292,7 +305,9 @@ function RecoveryDetailBody({ id }: { id: string }) {
 
         <View style={styles.addrRow}>
           <MapPin size={15} color={colors.primary} style={{ marginTop: 2 }} />
-          <Text style={styles.val}>{batch.pickupAddress}</Text>
+          <Text style={[styles.val, { flex: 1, minWidth: 0 }]}>
+            {batch.pickupAddress}
+          </Text>
         </View>
         <Text style={styles.muted}>
           Circular Routing · Percobaan {batch.routingAttempts}
@@ -300,7 +315,7 @@ function RecoveryDetailBody({ id }: { id: string }) {
 
         {batch.acceptedWeightGrams !== undefined && variance !== undefined ? (
           <View style={styles.varianceBox}>
-            <View style={styles.grid}>
+            <View style={styles.gridRow}>
               <View style={styles.cell}>
                 <Text style={styles.metaLabel}>Dinyatakan Merchant</Text>
                 <Text style={styles.val}>{formatKg(batch.offeredWeightGrams)}</Text>
@@ -323,7 +338,7 @@ function RecoveryDetailBody({ id }: { id: string }) {
           <View style={styles.processedBox}>
             <CheckCircle2 size={24} color={colors.primary} />
             <Text style={styles.sectionTitle}>Outcome final tercatat</Text>
-            <View style={styles.grid}>
+            <View style={styles.gridRow}>
               <View style={styles.cell}>
                 <Text style={styles.metaLabel}>Output usable</Text>
                 <Text style={styles.val}>{formatKg(batch.outputWeightGrams ?? 0)}</Text>
@@ -332,6 +347,8 @@ function RecoveryDetailBody({ id }: { id: string }) {
                 <Text style={styles.metaLabel}>Residual</Text>
                 <Text style={styles.val}>{formatKg(batch.residualWeightGrams ?? 0)}</Text>
               </View>
+            </View>
+            <View style={styles.gridRow}>
               <View style={styles.cell}>
                 <Text style={styles.metaLabel}>Process loss</Text>
                 <Text style={styles.val}>{formatKg(batch.processLossGrams ?? 0)}</Text>
@@ -569,13 +586,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.foreground,
   },
-  grid: {
+  gridRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 12,
   },
   cell: {
-    width: '46%',
+    flex: 1,
+    minWidth: 0,
   },
   metaLabel: {
     fontSize: 11,

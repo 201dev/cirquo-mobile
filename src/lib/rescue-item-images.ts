@@ -10,6 +10,11 @@ const proteinImage = require('@/assets/categories/rescue-protein.webp') as Image
 
 export const HERO_CONSUMER_IMAGE = require('@/assets/cirquo-hero.webp') as ImageSourcePropType;
 export const MASCOT_LEDGER_IMAGE = require('@/assets/mascot/mascot-ledger.webp') as ImageSourcePropType;
+export const MASCOT_HEMAT_IMAGE = require('@/assets/mascot/mascot-hemat.png') as ImageSourcePropType;
+export const MASCOT_DEKAT_IMAGE = require('@/assets/mascot/mascot-dekat.png') as ImageSourcePropType;
+export const MASCOT_PICKUP_IMAGE = require('@/assets/mascot/mascot-pickup.png') as ImageSourcePropType;
+export const MASCOT_LEDGER_CARD_IMAGE = require('@/assets/mascot/mascot-ledger.png') as ImageSourcePropType;
+export const MASCOT_WAVE_IMAGE = require('@/assets/mascot/mascot-wave.png') as ImageSourcePropType;
 
 export const MATERIAL_CATEGORIES = [
   {

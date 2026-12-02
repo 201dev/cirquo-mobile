@@ -386,7 +386,7 @@ function DeliveryMapCanvas({
       {showNavigationBanner && routeSummary ? (
         <View style={[styles.navBanner, { top: topOffset }]}>
           <Navigation size={15} color={colors.white} style={{ marginTop: 1 }} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={2} style={styles.navBannerText}>
               {routeSummary.nextInstruction ?? 'Rute jalan aktif'}
             </Text>
@@ -401,6 +401,7 @@ function DeliveryMapCanvas({
       <View style={[styles.mapControls, { bottom: bottomOffset }]}>
         <Pressable
           onPress={onToggleFullscreen}
+          hitSlop={6}
           accessibilityLabel={isFullscreen ? 'Perkecil peta' : 'Perbesar peta'}
           style={styles.controlBtn}
         >
@@ -416,6 +417,7 @@ function DeliveryMapCanvas({
               'window.recenterDeliveryMap && window.recenterDeliveryMap(); true;',
             )
           }
+          hitSlop={6}
           accessibilityLabel="Fokus ke rute"
           style={styles.controlBtn}
         >
@@ -471,6 +473,7 @@ export function DeliveryMap({
 
       <Modal
         visible={fullscreen}
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={() => setFullscreen(false)}
       >
@@ -544,9 +547,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   controlBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.95)',
     borderWidth: 1,
     borderColor: colors.border,
@@ -557,9 +560,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 8,
+    right: 58,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 10,
+    alignSelf: 'flex-start',
+    gap: 8,
     backgroundColor: 'rgba(255,255,255,0.92)',
     paddingHorizontal: 10,
     paddingVertical: 5,

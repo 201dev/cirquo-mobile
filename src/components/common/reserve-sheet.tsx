@@ -179,7 +179,7 @@ export function ReserveSheet({
               setAddressError(null);
             }}
             options={[
-              { value: 'delivery', label: 'Diantar Driver (Hemat)' },
+              { value: 'delivery', label: 'Diantar Driver' },
               { value: 'pickup', label: 'Ambil sendiri' },
             ]}
           />
@@ -189,7 +189,7 @@ export function ReserveSheet({
           <View style={styles.deliveryBox}>
             <View style={styles.deliveryHeader}>
               <MapPin size={16} color={colors.primary} style={{ marginTop: 2 }} />
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.deliveryTitle}>Titik antar GPS (Batch Hemat)</Text>
                 <Text style={styles.deliveryHint}>
                   Driver akan menjemput beberapa pesanan searah lalu mengantar ke
@@ -248,7 +248,7 @@ export function ReserveSheet({
         </View>
 
         <View style={styles.stepperSection}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.stepperTitle}>Jumlah paket</Text>
             <Text style={styles.stepperHint}>
               {isUnavailable
@@ -280,15 +280,17 @@ export function ReserveSheet({
         </View>
 
         <View style={styles.totalRow}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.totalLabel}>
               {fulfillmentMode === 'delivery'
-                ? `Makanan ${formatIdr(subtotal)} + Ongkir Hemat ${formatIdr(estimatedDeliveryFee)}`
+                ? `Makanan ${formatIdr(subtotal)} + Ongkir ${formatIdr(estimatedDeliveryFee)}`
                 : 'Total reservasi'}
             </Text>
             <Text style={styles.totalPrice}>{formatIdr(grandTotal)}</Text>
           </View>
-          <Text style={styles.totalWeight}>Berat total {formatKg(weightGrams)}</Text>
+          <Text style={styles.totalWeight}>
+            Total {formatKg(weightGrams)}
+          </Text>
         </View>
 
         <AppButton
@@ -390,6 +392,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingVertical: 12,
     borderTopWidth: 1,
     borderBottomWidth: 1,
@@ -433,7 +436,9 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   totalWeight: {
-    fontSize: 13,
-    color: colors.mutedForeground,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.ink600,
+    flexShrink: 0,
   },
 });

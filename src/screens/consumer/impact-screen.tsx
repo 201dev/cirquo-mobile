@@ -15,6 +15,7 @@ import {
   AppButton,
   AppSkeleton,
   ScreenScrollView,
+  TwoColumnGrid,
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { formatIdr, formatInteger, formatKg } from '@/lib/format';
@@ -31,11 +32,11 @@ function ConsumerImpactBody() {
 
   if (summary === undefined) {
     return (
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         {[0, 1, 2, 3].map((idx) => (
-          <AppSkeleton key={idx} height={112} style={styles.gridItem} />
+          <AppSkeleton key={idx} height={112} borderRadius={radius.lg} />
         ))}
-      </View>
+      </TwoColumnGrid>
     );
   }
 
@@ -69,29 +70,26 @@ function ConsumerImpactBody() {
         />
       ) : null}
 
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         <SummaryCard
-          style={styles.gridItem}
           label="Paket terselamatkan"
           value={
             summary.rescuedQuantity === null
               ? '—'
               : formatInteger(summary.rescuedQuantity)
           }
-          description="Pickup selesai milikmu"
+          description="Pesanan selesai milikmu"
           icon={<Scale size={16} color={colors.primary} />}
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Berat terselamatkan"
           value={formatKg(summary.rescuedGrams)}
-          description="Tercatat saat pickup"
+          description="Tercatat di ledger"
           icon={<Scale size={16} color={colors.primary} />}
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Hemat"
           value={
             summary.consumerSavingsIdr === null
@@ -102,7 +100,6 @@ function ConsumerImpactBody() {
           icon={<WalletCards size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Estimated CO2e avoided"
           value={
             summary.estimatedCo2eGrams === null
@@ -113,7 +110,7 @@ function ConsumerImpactBody() {
           icon={<Leaf size={16} color={colors.inProgress} />}
           tone="blue"
         />
-      </View>
+      </TwoColumnGrid>
 
       <Text style={styles.footnote}>
         Estimated CO2e avoided adalah hasil metodologi{' '}

@@ -14,6 +14,7 @@ import {
   AppButton,
   AppSkeleton,
   ScreenScrollView,
+  TwoColumnGrid,
 } from '@/components/ui/primitives';
 import { useCurrentLocation } from '@/features/discovery/use-current-location';
 import {
@@ -54,11 +55,11 @@ function CategoryResults({
 
   if (nearbyData === undefined) {
     return (
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         {[0, 1, 2, 3].map((idx) => (
-          <AppSkeleton key={idx} height={240} style={styles.gridCard} />
+          <AppSkeleton key={idx} height={240} borderRadius={radius.xl} />
         ))}
-      </View>
+      </TwoColumnGrid>
     );
   }
 
@@ -92,16 +93,15 @@ function CategoryResults({
         <Text style={styles.sectionSub}>
           dari {merchants.length} Mitra Usaha · diurutkan dari yang terdekat
         </Text>
-        <View style={[styles.grid, { marginTop: 12 }]}>
+        <TwoColumnGrid style={{ marginTop: 12 }}>
           {items.map((item) => (
             <RescueItemCard
               key={item.id}
               item={item}
-              style={styles.gridCard}
               onPress={() => navigation.navigate('ItemDetail', { id: item.id })}
             />
           ))}
-        </View>
+        </TwoColumnGrid>
       </View>
 
       <View>
@@ -149,7 +149,7 @@ export default function CategoryScreen() {
   }
 
   return (
-    <ScreenScrollView contentContainerStyle={{ padding: 0, paddingBottom: 32 }}>
+    <ScreenScrollView contentContainerStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
       <View style={styles.heroWrap}>
         <Image source={category.image} style={styles.heroImage} resizeMode="cover" />
         <View style={styles.heroScrim} />

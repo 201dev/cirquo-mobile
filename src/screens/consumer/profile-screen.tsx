@@ -95,10 +95,10 @@ export default function ConsumerProfileScreen() {
 
       <View style={styles.accountBanner}>
         <View style={styles.avatar}>
-          <UserRound size={24} color={colors.white} />
+          <UserRound size={24} color={colors.leaf800} />
         </View>
         {user ? (
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={styles.userName}>
               {user.name}
             </Text>
@@ -107,7 +107,7 @@ export default function ConsumerProfileScreen() {
             </Text>
           </View>
         ) : (
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.userName}>Belum masuk</Text>
             <Text style={styles.userEmail}>
               Masuk untuk memulihkan sesi dan melihat akunmu.
@@ -242,27 +242,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    borderRadius: radius.xl,
-    backgroundColor: colors.secondary,
-    padding: 16,
+    borderRadius: 20,
+    backgroundColor: colors.brandGreen,
+    padding: 18,
   },
   avatar: {
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   userName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.foreground,
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.white,
   },
   userEmail: {
     marginTop: 2,
     fontSize: 13,
-    color: colors.mutedForeground,
+    color: 'rgba(255,255,255,0.88)',
   },
   guestActions: {
     marginTop: 14,

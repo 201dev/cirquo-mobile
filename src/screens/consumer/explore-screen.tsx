@@ -336,14 +336,16 @@ function ExploreConnectedScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.topControls, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.topControls, { paddingTop: insets.top + 10 }]}>
         <View style={styles.headerLine}>
-          <PageHeader title="Jelajah Rescue Item" />
+          <Text numberOfLines={1} style={styles.headerTitle}>
+            Jelajah
+          </Text>
           <LocationChip />
         </View>
 
         {locationDenied && locationStatus !== 'resolving' ? (
-          <View style={{ marginBottom: 10 }}>
+          <View style={{ marginBottom: 8 }}>
             <AlertBanner
               tone="warning"
               title="Menampilkan area pilot"
@@ -354,29 +356,33 @@ function ExploreConnectedScreen() {
 
         <View style={styles.searchRow}>
           <View style={styles.searchInputWrap}>
-            <Search size={16} color={colors.mutedForeground} />
+            <Search size={16} color={colors.ink500} />
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Cari makanan atau merchant"
+              placeholder="Cari makanan atau merchant..."
               placeholderTextColor={colors.ink500}
               style={styles.searchInput}
             />
           </View>
-          <AppButton
-            variant="outline"
-            size="sm"
+          <Pressable
             onPress={() => setFilterOpen(true)}
-            style={{ paddingHorizontal: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Buka filter"
+            style={({ pressed }) => [
+              styles.filterBtn,
+              sheetFilterCount > 0 && styles.filterBtnActive,
+              pressed && { opacity: 0.82 },
+            ]}
           >
-            <SlidersHorizontal size={15} color={colors.foreground} />
-            <Text style={styles.filterBtnText}>Filter</Text>
+            <SlidersHorizontal
+              size={16}
+              color={sheetFilterCount > 0 ? colors.white : colors.foreground}
+            />
             {sheetFilterCount > 0 ? (
-              <View style={styles.filterCountPill}>
-                <Text style={styles.filterCountText}>{sheetFilterCount}</Text>
-              </View>
+              <Text style={styles.filterCountText}>{sheetFilterCount}</Text>
             ) : null}
-          </AppButton>
+          </Pressable>
         </View>
 
         <ScrollView
@@ -401,12 +407,12 @@ function ExploreConnectedScreen() {
         </ScrollView>
 
         <View style={styles.metaBar}>
-          <Text style={styles.countText}>
+          <Text numberOfLines={1} style={styles.countText}>
             {nearbyData === undefined
               ? 'Memuat Rescue Item...'
-              : `${filtered.length} Rescue Item · ${activeFilterCount} filter aktif`}
+              : `${filtered.length} Rescue Item${activeFilterCount > 0 ? ` · ${activeFilterCount} filter` : ''}`}
           </Text>
-          <View style={{ width: 156 }}>
+          <View style={{ width: 146 }}>
             <SegmentedTabs
               value={viewMode}
               onChange={setViewMode}
@@ -687,18 +693,26 @@ const styles = StyleSheet.create({
   },
   topControls: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 10,
     backgroundColor: colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: 'rgba(15, 45, 25, 0.08)',
   },
   headerLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 4,
+    gap: 10,
+    marginBottom: 10,
+  },
+  headerTitle: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.foreground,
+    letterSpacing: -0.4,
   },
   searchRow: {
     flexDirection: 'row',
@@ -707,63 +721,66 @@ const styles = StyleSheet.create({
   },
   searchInputWrap: {
     flex: 1,
-    minHeight: 44,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.input,
+    borderColor: 'rgba(15, 45, 25, 0.1)',
     backgroundColor: colors.background,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
     color: colors.foreground,
-    paddingVertical: 8,
+    paddingVertical: 0,
   },
-  filterBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.foreground,
-  },
-  filterCountPill: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.primary,
+  filterBtn: {
+    height: 44,
+    minWidth: 44,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 45, 25, 0.12)',
+    backgroundColor: colors.card,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    gap: 5,
+  },
+  filterBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   filterCountText: {
     color: colors.white,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
   },
   categoryChips: {
     gap: 8,
     paddingTop: 10,
-    paddingBottom: 4,
+    paddingBottom: 2,
   },
   chip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
+    minHeight: 34,
+    paddingHorizontal: 13,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(15, 45, 25, 0.1)',
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+    borderColor: colors.brandGreen,
+    backgroundColor: colors.brandGreen,
   },
   chipText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.foreground,
   },
   chipTextActive: {
@@ -778,16 +795,20 @@ const styles = StyleSheet.create({
   },
   countText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 12,
-    color: colors.mutedForeground,
+    fontWeight: '600',
+    color: colors.ink600,
   },
   listContent: {
     padding: 16,
     paddingBottom: 32,
   },
   emptyBox: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.muted,
+    borderRadius: radius.xl,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
     padding: 28,
     alignItems: 'center',
     gap: 6,

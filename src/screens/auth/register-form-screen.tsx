@@ -10,6 +10,7 @@ import { api } from '../../../convex/_generated/api';
 import { BackendRequiredNotice } from '@/components/common/common-chrome';
 import {
   AppButton,
+  AppCard,
   AppInput,
   AppLabel,
   FieldError,
@@ -88,7 +89,7 @@ function RegisterFormBody({
       <Text style={styles.title}>{page.title}</Text>
       <Text style={styles.subtitle}>Isi data dasar untuk membuat akunmu.</Text>
 
-      <View style={styles.form}>
+      <AppCard style={styles.form}>
         <View>
           <AppLabel>{page.name}</AppLabel>
           <Controller
@@ -99,6 +100,7 @@ function RegisterFormBody({
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
+                placeholder={`Masukkan ${page.name.toLowerCase()}`}
                 maxLength={80}
                 hasError={Boolean(errors.name)}
               />
@@ -139,11 +141,12 @@ function RegisterFormBody({
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
+                  placeholder="Minimal 10 karakter (huruf & angka)"
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   maxLength={128}
                   hasError={Boolean(errors.password)}
-                  style={{ flex: 1, paddingRight: 46 }}
+                  style={{ flex: 1, minWidth: 0, paddingRight: 46 }}
                 />
               )}
             />
@@ -192,7 +195,7 @@ function RegisterFormBody({
           title={isSubmitting ? 'Mendaftar...' : 'Lanjutkan'}
           onPress={handleSubmit(onSubmit)}
         />
-      </View>
+      </AppCard>
     </ScreenScrollView>
   );
 }
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     position: 'absolute',
-    right: 0,
+    right: 2,
     width: 44,
     height: 44,
     alignItems: 'center',
@@ -248,7 +251,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   reqText: {
+    flex: 1,
     fontSize: 12,
-    color: colors.mutedForeground,
+    color: colors.ink600,
   },
 });

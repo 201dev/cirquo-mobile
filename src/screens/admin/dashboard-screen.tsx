@@ -24,6 +24,7 @@ import {
   AppButton,
   AppSkeleton,
   ScreenScrollView,
+  TwoColumnGrid,
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { formatInteger, formatKg, formatPercent } from '@/lib/format';
@@ -47,11 +48,11 @@ function AdminDashboardBody() {
 
   if (summary === undefined) {
     return (
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         {[0, 1, 2, 3, 4, 5].map((idx) => (
-          <AppSkeleton key={idx} height={106} style={styles.gridItem} />
+          <AppSkeleton key={idx} height={106} borderRadius={radius.xl} />
         ))}
-      </View>
+      </TwoColumnGrid>
     );
   }
 
@@ -83,24 +84,21 @@ function AdminDashboardBody() {
         />
       ) : null}
 
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         <SummaryCard
-          style={styles.gridItem}
           label="Rescue Item tercatat"
           value={formatInteger(summary.listedItemCount)}
           description={formatKg(summary.listedGrams)}
           icon={<Scale size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Terselamatkan"
           value={formatKg(summary.rescuedGrams)}
-          description="Pickup terkonfirmasi"
+          description="Pickup & antar selesai"
           icon={<Recycle size={16} color={colors.primary} />}
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Terolah"
           value={valueOrDash(summary.recoveredGrams, formatKg)}
           description="Output usable Processor"
@@ -108,7 +106,6 @@ function AdminDashboardBody() {
           tone="green"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Residu"
           value={valueOrDash(summary.residualGrams, formatKg)}
           description="Dilaporkan setara"
@@ -116,7 +113,6 @@ function AdminDashboardBody() {
           tone="amber"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Dalam proses"
           value={valueOrDash(summary.inProgressGrams, formatKg)}
           description="Belum ada outcome akhir"
@@ -124,7 +120,6 @@ function AdminDashboardBody() {
           tone="blue"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Circularity rate"
           value={circularity}
           description="Rescued + Recovered"
@@ -132,21 +127,19 @@ function AdminDashboardBody() {
           tone="blue"
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Diversion rate"
           value={valueOrDash(summary.diversionRatePercent, formatPercent)}
           description="Recovered non-rescue"
           icon={<CircleGauge size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Estimated CO2e"
           value={valueOrDash(summary.estimatedCo2eGrams, formatKg)}
           description={summary.methodologyVersion}
           icon={<Leaf size={16} color={colors.inProgress} />}
           tone="blue"
         />
-      </View>
+      </TwoColumnGrid>
 
       <ImpactBreakdown
         rescuedGrams={summary.rescuedGrams}
@@ -156,40 +149,36 @@ function AdminDashboardBody() {
       />
 
       <Text style={styles.sectionTitle}>Operasi platform</Text>
-      <View style={styles.grid}>
+      <TwoColumnGrid>
         <SummaryCard
-          style={styles.gridItem}
           label="Merchant aktif"
           value={formatInteger(summary.platform.activeMerchantCount)}
           icon={<UsersRound size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Consumer aktif"
           value={formatInteger(summary.platform.activeConsumerCount)}
           icon={<UsersRound size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Processor aktif"
           value={formatInteger(summary.platform.activeProcessorCount)}
           icon={<UsersRound size={16} color={colors.primary} />}
         />
         <SummaryCard
-          style={styles.gridItem}
           label="Driver aktif"
           value={formatInteger(summary.platform.activeDriverCount)}
           icon={<UsersRound size={16} color={colors.primary} />}
         />
-        <SummaryCard
-          style={styles.gridItem}
-          label="Routing gagal"
-          value={formatInteger(summary.platform.unroutableBatchCount)}
-          description="Perlu tindak lanjut"
-          icon={<AlertTriangle size={16} color={colors.residual} />}
-          tone="amber"
-        />
-      </View>
+      </TwoColumnGrid>
+
+      <SummaryCard
+        label="Routing gagal"
+        value={formatInteger(summary.platform.unroutableBatchCount)}
+        description="Perlu tindak lanjut di tab Operasi"
+        icon={<AlertTriangle size={16} color={colors.residual} />}
+        tone="amber"
+      />
 
       <View style={styles.qualityCard}>
         <ShieldCheck size={28} color={colors.primary} />

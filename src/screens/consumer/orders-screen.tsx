@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight, Clock3, MapPin } from 'lucide-react-native';
@@ -34,102 +34,116 @@ function OrderCard({ order }: { order: ConsumerOrderSummary }) {
   const hold = usePaymentHold(order);
   const needsPayment = order.status === 'reserved' && !hold.isExpired;
 
+  const openOrder = () => {
+    if (needsPayment) {
+      navigation.navigate('Checkout', { orderId: order._id });
+    } else {
+      navigation.navigate('OrderDetail', { id: order._id });
+    }
+  };
+
   return (
-    <AppCard style={{ padding: 14, gap: 10 }}>
-      <View style={styles.topRow}>
-        <Image
-          source={toReactNativeImageSource(
-            order.imageUrl ?? rescueItemImageForMaterialType(order.materialType),
+    <Pressable
+      onPress={openOrder}
+      accessibilityRole="button"
+      style={({ pressed }) => [pressed && { opacity: 0.92 }]}
+    >
+      <AppCard style={{ padding: 14, gap: 10 }}>
+        <View style={styles.topRow}>
+          <Image
+            source={toReactNativeImageSource(
+              order.imageUrl ?? rescueItemImageForMaterialType(order.materialType),
+            )}
+            style={styles.thumb}
+            resizeMode="cover"
+          />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.badgeRow}>
+              <StatusBadge status={order.status} />
+              <Text style={styles.qtyText}>{order.quantity} paket</Text>
+            </View>
+            <Text numberOfLines={1} style={styles.itemName}>
+              {order.itemName}
+            </Text>
+            <View style={styles.metaRow}>
+              <MapPin size={12} color={colors.mutedForeground} />
+              <Text numberOfLines={1} style={styles.metaText}>
+                {order.merchantName}
+              </Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Clock3 size={12} color={colors.mutedForeground} />
+              <Text numberOfLines={1} style={styles.metaText}>
+                {formatWibDate(order.pickupStartAt)},{' '}
+                {formatPickupWindow(order.pickupStartAt, order.pickupEndAt)}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {order.status === 'reserved' ? (
+          <View style={[styles.infoBanner, styles.infoBannerWarn]}>
+            <Text style={[styles.infoBannerText, { color: colors.warningForeground }]}>
+              {needsPayment
+                ? `Belum dibayar · sisa waktu ${hold.countdown}`
+                : 'Waktu pembayaran habis. Reservasi sedang dilepas.'}
+            </Text>
+          </View>
+        ) : null}
+
+        {order.status === 'expired' && order.refundStatus ? (
+          <View style={[styles.infoBanner, styles.infoBannerMuted]}>
+            <Text style={styles.infoBannerText}>
+              Pickup tidak dilakukan ·{' '}
+              {order.refundStatus === 'succeeded'
+                ? 'refund Sandbox telah diproses.'
+                : order.refundStatus === 'failed'
+                  ? 'refund Sandbox perlu ditindaklanjuti.'
+                  : 'refund Sandbox sedang diproses.'}
+            </Text>
+          </View>
+        ) : null}
+
+        {order.status === 'paid' && order.fulfillmentMode === 'delivery' ? (
+          <View style={[styles.infoBanner, styles.infoBannerGreen]}>
+            <Text style={[styles.infoBannerText, { color: colors.leaf800 }]}>
+              Pengantaran Driver ·{' '}
+              {order.deliveryStatus === 'picked_up_by_driver'
+                ? 'Makanan sedang diantar ke lokasimu'
+                : order.deliveryStatus === 'assigned'
+                  ? 'Driver sedang menjemput pesanan di merchant'
+                  : 'Menunggu driver mengambil batch pengantaran'}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.footerRow}>
+          <Text style={styles.price}>{formatIdr(order.totalPrice)}</Text>
+          {needsPayment ? (
+            <AppButton
+              size="sm"
+              title="Bayar sekarang"
+              onPress={() => navigation.navigate('Checkout', { orderId: order._id })}
+            />
+          ) : order.status === 'paid' && order.fulfillmentMode === 'delivery' ? (
+            <AppButton
+              size="sm"
+              title="Lacak GPS"
+              rightIcon={<ArrowRight size={14} color={colors.white} />}
+              onPress={() => navigation.navigate('OrderDetail', { id: order._id })}
+            />
+          ) : (
+            <AppButton
+              variant="ghost"
+              size="sm"
+              title="Detail"
+              rightIcon={<ArrowRight size={14} color={colors.foreground} />}
+              onPress={() => navigation.navigate('OrderDetail', { id: order._id })}
+            />
           )}
-          style={styles.thumb}
-          resizeMode="cover"
-        />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={styles.badgeRow}>
-            <StatusBadge status={order.status} />
-            <Text style={styles.qtyText}>{order.quantity} paket</Text>
-          </View>
-          <Text numberOfLines={1} style={styles.itemName}>
-            {order.itemName}
-          </Text>
-          <View style={styles.metaRow}>
-            <MapPin size={12} color={colors.mutedForeground} />
-            <Text numberOfLines={1} style={styles.metaText}>
-              {order.merchantName}
-            </Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Clock3 size={12} color={colors.mutedForeground} />
-            <Text numberOfLines={1} style={styles.metaText}>
-              {formatWibDate(order.pickupStartAt)},{' '}
-              {formatPickupWindow(order.pickupStartAt, order.pickupEndAt)}
-            </Text>
-          </View>
         </View>
-      </View>
-
-      {order.status === 'reserved' ? (
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoBannerText}>
-            {needsPayment
-              ? `Belum dibayar · sisa waktu ${hold.countdown}`
-              : 'Waktu pembayaran habis. Reservasi sedang dilepas.'}
-          </Text>
-        </View>
-      ) : null}
-
-      {order.status === 'expired' && order.refundStatus ? (
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoBannerText}>
-            Pickup tidak dilakukan ·{' '}
-            {order.refundStatus === 'succeeded'
-              ? 'refund Sandbox telah diproses.'
-              : order.refundStatus === 'failed'
-                ? 'refund Sandbox perlu ditindaklanjuti.'
-                : 'refund Sandbox sedang diproses.'}
-          </Text>
-        </View>
-      ) : null}
-
-      {order.status === 'paid' && order.fulfillmentMode === 'delivery' ? (
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoBannerText}>
-            Pengantaran Driver ·{' '}
-            {order.deliveryStatus === 'picked_up_by_driver'
-              ? 'Makanan sedang diantar ke lokasimu'
-              : order.deliveryStatus === 'assigned'
-                ? 'Driver sedang menjemput pesanan di merchant'
-                : 'Menunggu driver mengambil batch pengantaran'}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={styles.footerRow}>
-        <Text style={styles.price}>{formatIdr(order.totalPrice)}</Text>
-        {needsPayment ? (
-          <AppButton
-            size="sm"
-            title="Bayar sekarang"
-            onPress={() => navigation.navigate('Checkout', { orderId: order._id })}
-          />
-        ) : order.status === 'paid' && order.fulfillmentMode === 'delivery' ? (
-          <AppButton
-            size="sm"
-            title="Lacak GPS"
-            rightIcon={<ArrowRight size={14} color={colors.white} />}
-            onPress={() => navigation.navigate('OrderDetail', { id: order._id })}
-          />
-        ) : (
-          <AppButton
-            variant="ghost"
-            size="sm"
-            title="Detail"
-            rightIcon={<ArrowRight size={14} color={colors.foreground} />}
-            onPress={() => navigation.navigate('OrderDetail', { id: order._id })}
-          />
-        )}
-      </View>
-    </AppCard>
+      </AppCard>
+    </Pressable>
   );
 }
 
@@ -198,7 +212,7 @@ export default function OrdersScreen() {
     <ScreenScrollView safeTop>
       <PageHeader
         title="Pesananmu"
-        description="Bayar reservasi sebelum waktunya habis, lalu ambil langsung di merchant. Kode pickup ada di detail pesanan."
+        description="Pantau pembayaran, kode pickup 6 digit, atau pelacakan GPS driver secara langsung."
       />
       <QueryErrorBoundary title="Daftar pesanan tidak dapat dimuat">
         <OrdersBody />
@@ -249,6 +263,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inProgressSoft,
     paddingHorizontal: 10,
     paddingVertical: 8,
+  },
+  infoBannerWarn: {
+    backgroundColor: colors.warning,
+  },
+  infoBannerMuted: {
+    backgroundColor: colors.muted,
+  },
+  infoBannerGreen: {
+    backgroundColor: colors.leaf50,
   },
   infoBannerText: {
     fontSize: 12,

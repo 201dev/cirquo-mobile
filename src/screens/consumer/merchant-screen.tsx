@@ -13,6 +13,7 @@ import {
   AppButton,
   AppSkeleton,
   ScreenScrollView,
+  TwoColumnGrid,
 } from '@/components/ui/primitives';
 import { useNearbyRescueItems } from '@/features/discovery/use-nearby-rescue-items';
 import { BUSINESS_TYPE_LABELS } from '@/lib/admin-review';
@@ -125,9 +126,11 @@ function MerchantDetailBody({ merchantId }: { merchantId: string }) {
       <View style={styles.headerBlock}>
         <View style={styles.avatarRow}>
           <Image source={coverSource} style={styles.avatar} resizeMode="cover" />
-          <Text numberOfLines={1} style={styles.bizLabel}>
-            {businessLabel} · {first.merchant.address.split(',')[0]}
-          </Text>
+          <View style={styles.bizBadge}>
+            <Text numberOfLines={1} style={styles.bizLabel}>
+              {businessLabel}
+            </Text>
+          </View>
         </View>
         <Text style={styles.merchantName}>{first.merchant.name}</Text>
         <View style={styles.addrRow}>
@@ -136,20 +139,29 @@ function MerchantDetailBody({ merchantId }: { merchantId: string }) {
         </View>
 
         <View style={styles.factsGrid}>
-          {facts.map(({ icon: Icon, label, value }) => (
-            <View key={label} style={styles.factCell}>
+          {facts.map(({ icon: Icon, label, value }, index) => (
+            <View
+              key={label}
+              style={[
+                styles.factCell,
+                index % 2 === 1 && { borderRightWidth: 0 },
+                index >= 2 && { borderBottomWidth: 0 },
+              ]}
+            >
               <View style={styles.factLabelRow}>
                 <Icon size={13} color={colors.primary} />
                 <Text style={styles.factLabel}>{label}</Text>
               </View>
-              <Text style={styles.factValue}>{value}</Text>
+              <Text numberOfLines={1} style={styles.factValue}>
+                {value}
+              </Text>
             </View>
           ))}
         </View>
 
         <Text style={styles.pickupRule}>
-          Pengambilan dilakukan langsung di lokasi ini dengan kode pickup enam
-          digit. Cirquo tidak melakukan pengantaran.
+          Tersedia ambil langsung di lokasi (kode pickup 6 digit) atau
+          pengantaran batch hemat oleh driver.
         </Text>
 
         {sections.map((section) => (
@@ -158,18 +170,17 @@ function MerchantDetailBody({ merchantId }: { merchantId: string }) {
               <Text style={styles.sectionTitle}>{section.label}</Text>
               <Text style={styles.sectionCount}>{section.previews.length} item</Text>
             </View>
-            <View style={styles.grid}>
+            <TwoColumnGrid>
               {section.previews.map((item) => (
                 <RescueItemCard
                   key={item.id}
                   item={item}
-                  style={styles.gridCard}
                   onPress={() =>
                     navigation.navigate('ItemDetail', { id: item.id })
                   }
                 />
               ))}
-            </View>
+            </TwoColumnGrid>
           </View>
         ))}
       </View>
@@ -181,7 +192,7 @@ export default function ConsumerMerchantScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'ConsumerMerchant'>>();
 
   return (
-    <ScreenScrollView contentContainerStyle={{ padding: 0, paddingBottom: 32 }}>
+    <ScreenScrollView contentContainerStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
       <QueryErrorBoundary title="Mitra Usaha tidak dapat dimuat">
         <MerchantDetailBody merchantId={route.params.merchantId} />
       </QueryErrorBoundary>
@@ -224,12 +235,20 @@ const styles = StyleSheet.create({
     borderColor: colors.background,
     backgroundColor: colors.muted,
   },
+  bizBadge: {
+    marginBottom: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.leaf50,
+    borderWidth: 1,
+    borderColor: colors.leaf200,
+    maxWidth: '70%',
+  },
   bizLabel: {
-    flex: 1,
     fontSize: 12,
     fontWeight: '700',
-    color: colors.white,
-    marginBottom: 42,
+    color: colors.leaf800,
   },
   merchantName: {
     marginTop: 10,

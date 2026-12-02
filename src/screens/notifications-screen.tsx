@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation } from 'convex/react';
-import { Bell, CheckCircle2 } from 'lucide-react-native';
+import { Bell, CheckCircle2, ChevronRight } from 'lucide-react-native';
 import { api } from '../../convex/_generated/api';
 import {
   PageHeader,
   QueryErrorBoundary,
 } from '@/components/common/common-chrome';
-import {
-  AppButton,
-  AppSkeleton,
-  ScreenScrollView,
-} from '@/components/ui/primitives';
+import { AppSkeleton, ScreenScrollView } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import {
@@ -26,7 +28,7 @@ import {
   parseHrefToRoute,
   type RootStackParamList,
 } from '@/navigation/types';
-import { colors, radius } from '@/theme/tokens';
+import { colors, radius, shadowCard } from '@/theme/tokens';
 
 function NotificationsBody() {
   const { sessionToken, user } = useAuth();
@@ -42,7 +44,7 @@ function NotificationsBody() {
     return (
       <View style={styles.list}>
         {[0, 1, 2, 3].map((idx) => (
-          <AppSkeleton key={idx} height={106} borderRadius={radius.lg} />
+          <AppSkeleton key={idx} height={88} borderRadius={radius.xl} />
         ))}
       </View>
     );
@@ -51,7 +53,11 @@ function NotificationsBody() {
   if (notifications.length === 0) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={styles.emptyText}>Belum ada notifikasi.</Text>
+        <Bell size={28} color={colors.ink500} />
+        <Text style={styles.emptyTitle}>Belum ada notifikasi</Text>
+        <Text style={styles.emptyText}>
+          Pembaruan pesanan, pickup, dan pengantaran akan muncul di sini.
+        </Text>
       </View>
     );
   }
@@ -84,44 +90,54 @@ function NotificationsBody() {
     <View style={styles.list}>
       <Text style={styles.statusText}>
         {unreadCount === 0
-          ? `${notifications.length} notifikasi, semuanya sudah dibaca.`
-          : `${unreadCount} dari ${notifications.length} notifikasi belum dibaca.`}
+          ? `${notifications.length} notifikasi · semua sudah dibaca`
+          : `${unreadCount} belum dibaca dari ${notifications.length} notifikasi`}
       </Text>
 
       {notifications.map((notification) => {
         const read = notification.readAt !== null;
+        const isBusy = busyId === notification._id;
         return (
-          <View
+          <Pressable
             key={notification._id}
-            style={[styles.card, !read && styles.cardUnread]}
+            disabled={isBusy}
+            onPress={() => void openNotification(notification)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.card,
+              !read && styles.cardUnread,
+              pressed && { opacity: 0.88 },
+            ]}
           >
             <View style={styles.row}>
-              <View style={styles.iconBox}>
+              <View style={[styles.iconBox, !read && styles.iconBoxUnread]}>
                 {read ? (
-                  <CheckCircle2 size={20} color={colors.primary} />
+                  <CheckCircle2 size={18} color={colors.ink600} />
                 ) : (
-                  <Bell size={20} color={colors.primary} />
+                  <Bell size={18} color={colors.primary} />
                 )}
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{notification.title}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.titleRow}>
+                  <Text numberOfLines={2} style={styles.title}>
+                    {notification.title}
+                  </Text>
+                  {!read ? <View style={styles.unreadDot} /> : null}
+                </View>
                 <Text style={styles.body}>{notification.body}</Text>
                 <Text style={styles.time}>
                   {formatWibDateTime(notification.visibleAt)}
                 </Text>
               </View>
+              <View style={styles.trailing}>
+                {isBusy ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : notification.href ? (
+                  <ChevronRight size={18} color={colors.ink500} />
+                ) : null}
+              </View>
             </View>
-            {notification.href || !read ? (
-              <AppButton
-                variant="outline"
-                size="sm"
-                loading={busyId === notification._id}
-                title={notification.href ? 'Buka' : 'Tandai dibaca'}
-                onPress={() => void openNotification(notification)}
-                style={{ marginTop: 12 }}
-              />
-            ) : null}
-          </View>
+          </Pressable>
         );
       })}
     </View>
@@ -129,12 +145,17 @@ function NotificationsBody() {
 }
 
 export default function NotificationsScreen() {
+  const route = useRoute();
+  const isStackHeaderShown = route.name === 'Notifications';
+
   return (
     <ScreenScrollView>
-      <PageHeader
-        title="Notifikasi"
-        description="Pembaruan lifecycle yang relevan untuk akunmu, tanpa pickup code atau data pembayaran privat."
-      />
+      {!isStackHeaderShown ? (
+        <PageHeader
+          title="Notifikasi"
+          description="Pembaruan pesanan, pickup, dan status operasional terbaru."
+        />
+      ) : null}
       <QueryErrorBoundary title="Notifikasi tidak dapat dimuat">
         <NotificationsBody />
       </QueryErrorBoundary>
@@ -144,30 +165,42 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   list: {
-    gap: 12,
+    gap: 10,
   },
   statusText: {
-    fontSize: 13,
-    color: colors.mutedForeground,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: colors.ink600,
+    marginBottom: 2,
   },
   emptyBox: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
+    backgroundColor: colors.card,
     padding: 32,
     alignItems: 'center',
+    gap: 6,
+  },
+  emptyTitle: {
+    marginTop: 4,
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.foreground,
   },
   emptyText: {
-    fontSize: 14,
-    color: colors.mutedForeground,
+    fontSize: 13,
+    color: colors.ink600,
+    textAlign: 'center',
+    lineHeight: 19,
   },
   card: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
     backgroundColor: colors.card,
     padding: 14,
+    ...shadowCard,
   },
   cardUnread: {
     borderColor: colors.leaf300,
@@ -176,30 +209,53 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: 12,
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   iconBox: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.secondary,
+    flexShrink: 0,
+    borderRadius: 20,
+    backgroundColor: colors.ink100,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconBoxUnread: {
+    backgroundColor: colors.leaf100,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   title: {
-    fontSize: 15,
+    flex: 1,
+    minWidth: 0,
+    fontSize: 14.5,
     fontWeight: '700',
     color: colors.foreground,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.brandGreen,
+    flexShrink: 0,
   },
   body: {
     marginTop: 3,
     fontSize: 13,
-    lineHeight: 19,
-    color: colors.mutedForeground,
+    lineHeight: 18.5,
+    color: colors.ink700,
   },
   time: {
     marginTop: 6,
-    fontSize: 11,
-    color: colors.ink500,
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: colors.ink600,
+  },
+  trailing: {
+    flexShrink: 0,
+    justifyContent: 'center',
   },
 });

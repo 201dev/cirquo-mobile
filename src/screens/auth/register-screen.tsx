@@ -46,12 +46,10 @@ export default function RegisterScreen() {
 
   return (
     <ScreenScrollView contentContainerStyle={styles.container}>
-      <AppLogo size={30} />
-      <Text style={styles.kicker}>Mulai di Cirquo</Text>
-      <Text style={styles.title}>Kamu akan menggunakan Cirquo sebagai apa?</Text>
+      <AppLogo size={26} />
+      <Text style={styles.title}>Pilih peranmu di Cirquo</Text>
       <Text style={styles.subtitle}>
-        Pilih satu peran utama. Merchant juga tetap dapat menjelajah sebagai
-        consumer.
+        Pilih satu peran utama sesuai kebutuhanmu menggunakan aplikasi.
       </Text>
 
       <View style={styles.list}>
@@ -60,23 +58,26 @@ export default function RegisterScreen() {
             key={role}
             onPress={() => navigation.navigate('RegisterForm', { role })}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.roleCard, pressed && { opacity: 0.9 }]}
+            style={({ pressed }) => [
+              styles.roleCard,
+              pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+            ]}
           >
             <View style={styles.iconBox}>
               <Icon size={22} color={colors.primary} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.roleTitle}>{title}</Text>
               <Text style={styles.roleDesc}>{description}</Text>
             </View>
-            <ArrowRight size={20} color={colors.mutedForeground} />
+            <ArrowRight size={19} color={colors.ink500} style={{ flexShrink: 0 }} />
           </Pressable>
         ))}
       </View>
 
       <View style={styles.footerRow}>
         <Text style={styles.footerText}>Sudah punya akun? </Text>
-        <Pressable onPress={() => navigation.navigate('Login')}>
+        <Pressable hitSlop={10} onPress={() => navigation.navigate('Login')}>
           <Text style={styles.footerLink}>Masuk</Text>
         </Pressable>
       </View>
@@ -86,67 +87,64 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 24,
-  },
-  kicker: {
-    marginTop: 24,
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
+    paddingTop: 12,
   },
   title: {
-    marginTop: 6,
-    fontSize: 26,
+    marginTop: 14,
+    fontSize: 23,
     fontWeight: '800',
     color: colors.foreground,
     letterSpacing: -0.5,
   },
   subtitle: {
-    marginTop: 8,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
+    marginTop: 5,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: colors.ink600,
   },
   list: {
-    marginTop: 24,
-    gap: 12,
+    marginTop: 18,
+    gap: 11,
   },
   roleCard: {
-    minHeight: 88,
+    minHeight: 82,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    borderRadius: radius.lg,
+    gap: 13,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(15, 45, 25, 0.08)',
     backgroundColor: colors.card,
-    padding: 16,
+    padding: 15,
     ...shadowCard,
   },
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.secondary,
+    flexShrink: 0,
+    borderRadius: 14,
+    backgroundColor: colors.leaf50,
     alignItems: 'center',
     justifyContent: 'center',
   },
   roleTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15.5,
+    fontWeight: '800',
     color: colors.foreground,
   },
   roleDesc: {
     marginTop: 3,
-    fontSize: 13,
+    fontSize: 12.5,
     lineHeight: 18,
-    color: colors.mutedForeground,
+    color: colors.ink600,
   },
   footerRow: {
-    marginTop: 24,
+    marginTop: 22,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 2,
   },
   footerText: {
     fontSize: 14,

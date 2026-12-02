@@ -143,7 +143,13 @@ function ItemInspectorSheet({
         <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
           <View style={styles.inspectorHeader}>
             <StatusBadge status={detail.item.status} />
-            <Text style={styles.tiny}>{detail.item._id}</Text>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="middle"
+              style={[styles.tiny, { flex: 1, minWidth: 0, textAlign: 'right' }]}
+            >
+              {detail.item._id}
+            </Text>
           </View>
 
           {detail.issues.length + detail.summary.integrity.issues.length > 0 ? (
@@ -192,8 +198,8 @@ function ItemInspectorSheet({
               ]}
             >
               <View style={styles.eventTop}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <BookOpenCheck size={15} color={colors.primary} />
+                <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <BookOpenCheck size={15} color={colors.primary} style={{ flexShrink: 0 }} />
                   <StatusBadge status={event.eventType} />
                 </View>
                 <Text style={styles.deltaText}>
@@ -305,17 +311,20 @@ function LedgerBody({ sessionToken }: { sessionToken: string }) {
             <Pressable
               key={row.surplusItemId}
               onPress={() => setSelectedId(row.surplusItemId)}
+              style={({ pressed }) => [pressed && { opacity: 0.88 }]}
             >
               <AppCard style={{ gap: 6 }}>
                 <View style={styles.rowHeader}>
-                  <Text style={styles.itemName}>{row.itemName}</Text>
+                  <Text numberOfLines={2} style={styles.itemName}>
+                    {row.itemName}
+                  </Text>
                   <StatusBadge status={row.status} />
                 </View>
-                <Text style={styles.tiny}>
+                <Text numberOfLines={1} style={styles.tiny}>
                   {row.merchantName} · {row.eventCount} event
                 </Text>
                 <View style={styles.rowFooter}>
-                  <Text style={styles.tiny}>
+                  <Text numberOfLines={1} style={[styles.tiny, { flex: 1, minWidth: 0 }]}>
                     {row.lastEventAt
                       ? formatWibDateTime(row.lastEventAt)
                       : 'Belum ada event'}
@@ -370,6 +379,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitle: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 15,
     fontWeight: '700',
     color: colors.foreground,
@@ -448,6 +459,7 @@ const styles = StyleSheet.create({
   },
   itemName: {
     flex: 1,
+    minWidth: 0,
     fontSize: 15,
     fontWeight: '700',
     color: colors.foreground,
@@ -456,9 +468,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
     marginTop: 4,
   },
   balanceText: {
+    flexShrink: 0,
     fontSize: 12,
     fontWeight: '700',
     color: colors.foreground,
@@ -475,11 +489,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   metricCell: {
-    width: '31%',
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 110,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 8,
+    padding: 9,
   },
   metricVal: {
     marginTop: 2,
@@ -499,8 +515,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   deltaText: {
+    flexShrink: 0,
     fontSize: 13,
     fontWeight: '700',
     color: colors.foreground,

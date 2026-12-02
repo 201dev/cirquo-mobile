@@ -159,12 +159,14 @@ function SurplusDetailBody({ id }: { id: string }) {
   return (
     <View style={{ gap: 14 }}>
       <PageHeader
+        compact
         title={item.name}
         description={
           item.processingOnly
             ? 'Rescue Item khusus Organic Processor.'
             : 'Rescue Item yang dikelola Merchant.'
         }
+        style={{ marginBottom: 0 }}
       />
 
       {item.status === 'moderated' && item.moderationReason ? (
@@ -281,14 +283,16 @@ function SurplusDetailBody({ id }: { id: string }) {
       ) : item.status === 'recovery_pending' ? (
         <View style={styles.infoBox}>
           <RotateCcw size={18} color={colors.inProgress} />
-          <Text style={styles.muted}>
+          <Text style={[styles.muted, { flex: 1, minWidth: 0 }]}>
             Window pickup berakhir. Batch recovery sedang disiapkan.
           </Text>
         </View>
       ) : item.status === 'closed' && item.pickedUpOrderCount === 0 ? (
         <AppCard style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <ShieldAlert size={18} color={colors.mutedForeground} />
-          <Text style={styles.muted}>Rescue Item ini sudah ditutup.</Text>
+          <Text style={[styles.muted, { flex: 1, minWidth: 0 }]}>
+            Rescue Item ini sudah ditutup.
+          </Text>
         </AppCard>
       ) : null}
     </View>
