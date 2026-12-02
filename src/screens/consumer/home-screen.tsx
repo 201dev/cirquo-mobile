@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Image,
   Pressable,
@@ -7,7 +13,10 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -216,6 +225,100 @@ function NearbyMerchants() {
   );
 }
 
+const WHY_AUTO_SWITCH_MS = 3_800;
+
+function WhyCirquoCarousel() {
+  const { width: rawWidth } = useWindowDimensions();
+  const slideWidth = rawWidth > 0 ? rawWidth : 360;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const goToSlide = useCallback(
+    (index: number, animated = true) => {
+      const clamped = Math.max(0, Math.min(WHY_CIRQUO.length - 1, index));
+      setActiveIndex(clamped);
+      scrollRef.current?.scrollTo({
+        x: clamped * slideWidth,
+        animated,
+      });
+    },
+    [slideWidth],
+  );
+
+  useEffect(() => {
+    if (isDragging) return;
+    const timer = setTimeout(() => {
+      const next = (activeIndex + 1) % WHY_CIRQUO.length;
+      goToSlide(next, true);
+    }, WHY_AUTO_SWITCH_MS);
+
+    return () => clearTimeout(timer);
+  }, [activeIndex, isDragging, goToSlide]);
+
+  const syncFromOffset = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / slideWidth);
+    const clamped = Math.max(0, Math.min(WHY_CIRQUO.length - 1, index));
+    setActiveIndex(clamped);
+  };
+
+  return (
+    <View style={styles.whyCarouselWrap}>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        onScrollBeginDrag={() => {
+          setIsDragging(true);
+        }}
+        onScrollEndDrag={(event) => {
+          setIsDragging(false);
+          syncFromOffset(event);
+        }}
+        onMomentumScrollEnd={(event) => {
+          setIsDragging(false);
+          syncFromOffset(event);
+        }}
+      >
+        {WHY_CIRQUO.map(({ image, title, body }) => (
+          <View key={title} style={[styles.whySlide, { width: slideWidth }]}>
+            <View style={styles.whyCard}>
+              <View style={styles.whyImageWrap}>
+                <Image
+                  source={image}
+                  style={styles.whyImage}
+                  resizeMode="cover"
+                />
+              </View>
+              <Text style={styles.whyTitle}>{title}</Text>
+              <Text style={styles.whyBody}>{body}</Text>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={styles.whyDotsRow}>
+        {WHY_CIRQUO.map(({ title }, index) => {
+          const active = index === activeIndex;
+          return (
+            <Pressable
+              key={title}
+              hitSlop={8}
+              onPress={() => goToSlide(index, true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Lihat keunggulan ${index + 1}: ${title}`}
+              style={[styles.whyDot, active && styles.whyDotActive]}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function HeaderBellButton() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const unreadCount = useUnreadNotificationCount();
@@ -243,15 +346,33 @@ export default function ConsumerHomeScreen() {
   const insets = useSafeAreaInsets();
   const { user, isAuthenticated } = useAuth();
   const [query, setQuery] = useState('');
+  const isStatusBarDarkRef = useRef(false);
   const firstName = user?.name.trim().split(/\s+/)[0]?.slice(0, 20);
 
   useFocusEffect(
     useCallback(() => {
-      StatusBar.setBarStyle('light-content', true);
+      StatusBar.setBarStyle(
+        isStatusBarDarkRef.current ? 'dark-content' : 'light-content',
+        true,
+      );
       return () => {
         StatusBar.setBarStyle('dark-content', true);
       };
     }, []),
+  );
+
+  const handleMainScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const shouldBeDark = event.nativeEvent.contentOffset.y > 140;
+      if (shouldBeDark !== isStatusBarDarkRef.current) {
+        isStatusBarDarkRef.current = shouldBeDark;
+        StatusBar.setBarStyle(
+          shouldBeDark ? 'dark-content' : 'light-content',
+          true,
+        );
+      }
+    },
+    [],
   );
 
   const handleSearch = () => {
@@ -267,6 +388,8 @@ export default function ConsumerHomeScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        onScroll={handleMainScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={styles.scrollContent}
       >
         {/* Native Mobile Green Hero Header */}
@@ -505,30 +628,12 @@ export default function ConsumerHomeScreen() {
           </View>
         </View>
 
-        {/* Why Cirquo Mascot Cards */}
+        {/* Why Cirquo Auto-Switching Mascot Carousel */}
         <View style={styles.section}>
           <View style={styles.sectionHeaderPadded}>
             <Text style={styles.sectionTitle}>Kenapa beli pakai Cirquo?</Text>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.whyRow}
-          >
-            {WHY_CIRQUO.map(({ image, title, body }) => (
-              <View key={title} style={styles.whyCard}>
-                <View style={styles.whyImageWrap}>
-                  <Image
-                    source={image}
-                    style={styles.whyImage}
-                    resizeMode="cover"
-                  />
-                </View>
-                <Text style={styles.whyTitle}>{title}</Text>
-                <Text style={styles.whyBody}>{body}</Text>
-              </View>
-            ))}
-          </ScrollView>
+          <WhyCirquoCarousel />
         </View>
 
         {/* Closing Green Mascot CTA Banner */}
@@ -934,23 +1039,26 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
-  whyRow: {
+  whyCarouselWrap: {
+    marginTop: 12,
+  },
+  whySlide: {
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 4,
-    gap: 14,
+    alignItems: 'center',
   },
   whyCard: {
-    width: 244,
-    borderRadius: 20,
+    width: '100%',
+    borderRadius: 22,
     backgroundColor: colors.brandWhyCard,
-    padding: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(27, 172, 75, 0.14)',
+    padding: 12,
     overflow: 'hidden',
   },
   whyImageWrap: {
     width: '100%',
     aspectRatio: 209 / 146,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: colors.leaf100,
   },
@@ -960,20 +1068,39 @@ const styles = StyleSheet.create({
   },
   whyTitle: {
     marginTop: 14,
-    paddingHorizontal: 8,
-    fontSize: 16,
+    paddingHorizontal: 10,
+    fontSize: 17,
     fontWeight: '800',
-    lineHeight: 21,
+    lineHeight: 22,
     color: '#272727',
+    textAlign: 'center',
   },
   whyBody: {
     marginTop: 6,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingBottom: 10,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '500',
-    lineHeight: 19,
+    lineHeight: 20,
     color: '#5B5B5B',
+    textAlign: 'center',
+  },
+  whyDotsRow: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  whyDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.leaf200,
+  },
+  whyDotActive: {
+    width: 22,
+    backgroundColor: colors.brandGreen,
   },
   footerBanner: {
     marginTop: 28,
