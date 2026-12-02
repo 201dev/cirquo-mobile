@@ -23,6 +23,7 @@ import {
   DeliveryMap,
   type DeliveryMapStop,
 } from '@/components/common/delivery-map';
+import { MerchantCompassCard } from '@/components/common/merchant-compass-card';
 import {
   AppButton,
   AppCard,
@@ -96,6 +97,9 @@ function ActiveDeliveryBody() {
   }
 
   const completedCount = batch.stops.filter((s) => s.status === 'completed').length;
+  const nextMerchantPickupStop = batch.stops.find(
+    (s) => s.kind === 'pickup' && s.status !== 'completed',
+  );
   const pickedUpOrderIds = new Set(
     batch.stops
       .filter((s) => s.kind === 'pickup' && s.status === 'completed')
@@ -190,6 +194,17 @@ function ActiveDeliveryBody() {
         stops={mapStops}
         height={260}
       />
+
+      {nextMerchantPickupStop && liveDriverLoc ? (
+        <MerchantCompassCard
+          title="Kompas ke Merchant Pickup"
+          merchantName={nextMerchantPickupStop.label}
+          merchantLatitude={nextMerchantPickupStop.latitude}
+          merchantLongitude={nextMerchantPickupStop.longitude}
+          userLatitude={liveDriverLoc.latitude}
+          userLongitude={liveDriverLoc.longitude}
+        />
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <Text style={styles.sectionTitle}>

@@ -24,6 +24,7 @@ import {
   DeliveryMap,
   type DeliveryMapStop,
 } from '@/components/common/delivery-map';
+import { MerchantCompassCard } from '@/components/common/merchant-compass-card';
 import { StatusBadge } from '@/components/common/status-badge';
 import {
   AppButton,
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { useCurrentLocation } from '@/features/discovery/use-current-location';
 import {
   useCancelReservation,
   useMyOrder,
@@ -360,6 +362,7 @@ function OrderDetailBody({ id }: { id: string }) {
   const toast = useToast();
   const order = useMyOrder(id);
   const cancelReservation = useCancelReservation();
+  const { latitude, longitude } = useCurrentLocation();
 
   if (order === undefined) {
     return (
@@ -406,6 +409,19 @@ function OrderDetailBody({ id }: { id: string }) {
       ) : null}
       {order.status === 'paid' && !isDelivery && order.pickupCode ? (
         <PickupCodePanel code={order.pickupCode} />
+      ) : null}
+      {!isDelivery &&
+      (order.status === 'paid' || order.status === 'reserved') &&
+      order.merchantLatitude !== undefined &&
+      order.merchantLongitude !== undefined ? (
+        <MerchantCompassCard
+          title="Kompas Pickup ke Merchant"
+          merchantName={order.merchantName}
+          merchantLatitude={order.merchantLatitude}
+          merchantLongitude={order.merchantLongitude}
+          userLatitude={latitude}
+          userLongitude={longitude}
+        />
       ) : null}
       {order.status === 'picked_up' ? <CompletedPanel order={order} /> : null}
       {order.status === 'expired' && order.refundStatus ? (
