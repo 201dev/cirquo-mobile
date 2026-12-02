@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import {
   useNavigation,
@@ -14,8 +14,10 @@ import {
   Clock3,
   Copy,
   MapPin,
+  MessageCircle,
   Navigation,
   Package,
+  Phone,
 } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
@@ -25,6 +27,7 @@ import {
   type DeliveryMapStop,
 } from '@/components/common/delivery-map';
 import { MerchantCompassCard } from '@/components/common/merchant-compass-card';
+import { OrderChatModal } from '@/components/common/order-chat-modal';
 import { StatusBadge } from '@/components/common/status-badge';
 import {
   AppButton,
@@ -49,6 +52,7 @@ import {
   formatWibDate,
   formatWibTime,
 } from '@/lib/format';
+import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import {
   rescueItemImageForMaterialType,
   toReactNativeImageSource,
@@ -124,6 +128,8 @@ function PickupCodePanel({ code }: { code: string }) {
 
 function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
   const { sessionToken } = useAuth();
+  const toast = useToast();
+  const [chatOpen, setChatOpen] = useState(false);
   const tracking = useQuery(
     api.deliveries.getOrderTracking,
     sessionToken
@@ -199,17 +205,44 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
         ) : null}
 
         {tracking?.driver ? (
-          <View style={styles.driverBox}>
-            <View style={styles.driverIcon}>
-              <Bike size={18} color={colors.primary} />
+          <View style={styles.driverSection}>
+            <View style={styles.driverBox}>
+              <View style={styles.driverIcon}>
+                <Bike size={18} color={colors.primary} />
+              </View>
+              <View style={styles.driverMetaCol}>
+                <Text style={styles.driverName}>{tracking.driver.name}</Text>
+                <Text style={styles.driverSub}>
+                  {tracking.driverLocation
+                    ? `GPS live diperbarui ${formatWibTime(tracking.driverLocation.updatedAt)} WIB`
+                    : 'Menunggu sinyal GPS driver'}
+                </Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.driverName}>{tracking.driver.name}</Text>
-              <Text style={styles.driverSub}>
-                {tracking.driverLocation
-                  ? `GPS live diperbarui ${formatWibTime(tracking.driverLocation.updatedAt)} WIB`
-                  : 'Menunggu sinyal GPS driver'}
-              </Text>
+            <View style={styles.driverContactRow}>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                title="Chat Driver"
+                leftIcon={<MessageCircle size={15} color={colors.primary} />}
+                onPress={() => setChatOpen(true)}
+                style={styles.driverContactBtn}
+              />
+              <AppButton
+                size="sm"
+                variant="outline"
+                disabled={!sanitizePhoneForDial(tracking.driver.phone)}
+                title="Telepon Driver"
+                leftIcon={<Phone size={15} color={colors.foreground} />}
+                onPress={() => {
+                  openPhoneDialer(tracking.driver?.phone)
+                    .then((res) => {
+                      if (!res.ok) toast.error(res.message);
+                    })
+                    .catch(() => undefined);
+                }}
+                style={styles.driverContactBtn}
+              />
             </View>
           </View>
         ) : (
@@ -219,6 +252,19 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
           </Text>
         )}
       </AppCard>
+
+      {tracking?.driver ? (
+        <OrderChatModal
+          open={chatOpen}
+          onClose={() => setChatOpen(false)}
+          orderId={order._id as Id<'orders'>}
+          viewerRole="consumer"
+          counterpartyName={tracking.driver.name}
+          counterpartyLabel="Driver"
+          counterpartyPhone={tracking.driver.phone}
+          itemName={order.itemName}
+        />
+      ) : null}
 
       {mapStops.length > 0 ? (
         <DeliveryMap
@@ -593,6 +639,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
+  driverSection: {
+    gap: 8,
+  },
   driverBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -600,6 +649,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.secondary,
     padding: 10,
+  },
+  driverMetaCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  driverContactRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  driverContactBtn: {
+    flex: 1,
   },
   driverIcon: {
     width: 36,

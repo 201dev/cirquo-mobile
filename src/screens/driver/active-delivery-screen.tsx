@@ -7,7 +7,9 @@ import {
   Check,
   CheckCircle2,
   MapPin,
+  MessageCircle,
   Navigation,
+  Phone,
   RefreshCw,
   Route,
   Store,
@@ -24,6 +26,7 @@ import {
   type DeliveryMapStop,
 } from '@/components/common/delivery-map';
 import { MerchantCompassCard } from '@/components/common/merchant-compass-card';
+import { OrderChatModal } from '@/components/common/order-chat-modal';
 import {
   AppButton,
   AppCard,
@@ -36,6 +39,7 @@ import { useDriverGps } from '@/features/delivery/use-driver-gps';
 import { getErrorMessage } from '@/lib/errors';
 import { formatDistance, formatIdr, formatKg, formatWibTime } from '@/lib/format';
 import { calculateHaversineDistanceMeters } from '@/lib/geo';
+import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import type { DriverTabParamList } from '@/navigation/types';
 import { colors, radius } from '@/theme/tokens';
 
@@ -53,6 +57,13 @@ function ActiveDeliveryBody() {
 
   const [submittingKey, setSubmittingKey] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [chatTarget, setChatTarget] = useState<{
+    orderId: Id<'orders'>;
+    name: string;
+    label: string;
+    phone?: string;
+    itemName: string;
+  } | null>(null);
 
   const liveDriverLoc = gps.coords ?? batch?.driverLocation ?? null;
 
@@ -295,28 +306,65 @@ function ActiveDeliveryBody() {
                   </Text>
                 </View>
               ) : (
-                <AppButton
-                  size="sm"
-                  variant={isPickup ? 'secondary' : 'default'}
-                  loading={submittingKey === key}
-                  disabled={submittingKey !== null || !canCompleteDropoff}
-                  title={
-                    isPickup
-                      ? 'Konfirmasi Sudah Diambil'
-                      : canCompleteDropoff
-                        ? 'Pesanan Sudah Sampai (Selesai)'
-                        : 'Ambil di merchant dulu'
-                  }
-                  leftIcon={
-                    submittingKey !== key ? (
-                      <Navigation
-                        size={15}
-                        color={isPickup ? colors.primary : colors.white}
-                      />
-                    ) : undefined
-                  }
-                  onPress={() => void handleComplete(stop.orderId, stop.kind)}
-                />
+                <View style={styles.stopActions}>
+                  <View style={styles.contactRow}>
+                    <AppButton
+                      size="sm"
+                      variant="outline"
+                      title="Chat"
+                      leftIcon={
+                        <MessageCircle size={14} color={colors.primary} />
+                      }
+                      onPress={() =>
+                        setChatTarget({
+                          orderId: stop.orderId,
+                          name: stop.label,
+                          label: isPickup ? 'Merchant' : 'Konsumen',
+                          phone: stop.contactPhone,
+                          itemName: stop.itemName,
+                        })
+                      }
+                      style={styles.contactBtn}
+                    />
+                    <AppButton
+                      size="sm"
+                      variant="outline"
+                      disabled={!sanitizePhoneForDial(stop.contactPhone)}
+                      title={isPickup ? 'Telepon Merchant' : 'Telepon Konsumen'}
+                      leftIcon={<Phone size={14} color={colors.foreground} />}
+                      onPress={() => {
+                        openPhoneDialer(stop.contactPhone)
+                          .then((res) => {
+                            if (!res.ok) toast.error(res.message);
+                          })
+                          .catch(() => undefined);
+                      }}
+                      style={styles.contactBtn}
+                    />
+                  </View>
+                  <AppButton
+                    size="sm"
+                    variant={isPickup ? 'secondary' : 'default'}
+                    loading={submittingKey === key}
+                    disabled={submittingKey !== null || !canCompleteDropoff}
+                    title={
+                      isPickup
+                        ? 'Konfirmasi Sudah Diambil'
+                        : canCompleteDropoff
+                          ? 'Pesanan Sudah Sampai (Selesai)'
+                          : 'Ambil di merchant dulu'
+                    }
+                    leftIcon={
+                      submittingKey !== key ? (
+                        <Navigation
+                          size={15}
+                          color={isPickup ? colors.primary : colors.white}
+                        />
+                      ) : undefined
+                    }
+                    onPress={() => void handleComplete(stop.orderId, stop.kind)}
+                  />
+                </View>
               )}
             </AppCard>
           );
@@ -337,6 +385,17 @@ function ActiveDeliveryBody() {
           onPress={handleCancelBatch}
         />
       ) : null}
+
+      <OrderChatModal
+        open={Boolean(chatTarget)}
+        onClose={() => setChatTarget(null)}
+        orderId={chatTarget?.orderId ?? null}
+        viewerRole="driver"
+        counterpartyName={chatTarget?.name ?? ''}
+        counterpartyLabel={chatTarget?.label ?? 'Pesanan'}
+        counterpartyPhone={chatTarget?.phone}
+        itemName={chatTarget?.itemName}
+      />
     </View>
   );
 }
@@ -482,6 +541,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: colors.primary,
+  },
+  stopActions: {
+    gap: 8,
+  },
+  contactRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  contactBtn: {
+    flex: 1,
   },
   emptyBox: {
     borderRadius: radius.lg,

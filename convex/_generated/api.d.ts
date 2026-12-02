@@ -30,6 +30,7 @@ import type * as lib_refunds from "../lib/refunds.js";
 import type * as lib_tokens from "../lib/tokens.js";
 import type * as merchants from "../merchants.js";
 import type * as notifications from "../notifications.js";
+import type * as orderChat from "../orderChat.js";
 import type * as orders from "../orders.js";
 import type * as payments from "../payments.js";
 import type * as processors from "../processors.js";
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   "lib/tokens": typeof lib_tokens;
   merchants: typeof merchants;
   notifications: typeof notifications;
+  orderChat: typeof orderChat;
   orders: typeof orders;
   payments: typeof payments;
   processors: typeof processors;

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useMutation, useQuery } from 'convex/react';
-import { KeyRound, UserRound } from 'lucide-react-native';
+import { Bike, KeyRound, MessageCircle, Phone, UserRound } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { PageHeader } from '@/components/common/common-chrome';
+import { OrderChatModal } from '@/components/common/order-chat-modal';
 import {
   AppButton,
   AppCard,
@@ -18,6 +19,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { getErrorMessage } from '@/lib/errors';
 import { formatIdr, formatPickupWindow, formatWibDate } from '@/lib/format';
+import { openPhoneDialer, sanitizePhoneForDial } from '@/lib/phone';
 import { pickupCodeSchema } from '@/lib/validations';
 import { colors, radius } from '@/theme/tokens';
 
@@ -34,6 +36,12 @@ export default function MerchantPickupScreen() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [chatTarget, setChatTarget] = useState<{
+    orderId: Id<'orders'>;
+    driverName: string;
+    driverPhone?: string;
+    itemName: string;
+  } | null>(null);
 
   const selectedOrder = pendingPickups?.find((order) => order._id === orderId);
 
@@ -154,11 +162,66 @@ export default function MerchantPickupScreen() {
                   {order.quantity} paket · {formatWibDate(order.pickupStartAt)},{' '}
                   {formatPickupWindow(order.pickupStartAt, order.pickupEndAt)}
                 </Text>
+                {order.fulfillmentMode === 'delivery' && order.driverId ? (
+                  <View style={styles.driverPanel}>
+                    <View style={styles.driverLabelRow}>
+                      <Bike size={14} color={colors.primary} />
+                      <Text numberOfLines={1} style={styles.driverLabel}>
+                        Driver: {order.driverName ?? 'Driver Cirquo'}
+                      </Text>
+                    </View>
+                    <View style={styles.driverBtnRow}>
+                      <AppButton
+                        size="sm"
+                        variant="secondary"
+                        title="Chat Driver"
+                        leftIcon={
+                          <MessageCircle size={14} color={colors.primary} />
+                        }
+                        onPress={() =>
+                          setChatTarget({
+                            orderId: order._id,
+                            driverName: order.driverName ?? 'Driver Cirquo',
+                            driverPhone: order.driverPhone,
+                            itemName: order.itemName,
+                          })
+                        }
+                        style={styles.driverBtn}
+                      />
+                      <AppButton
+                        size="sm"
+                        variant="outline"
+                        disabled={!sanitizePhoneForDial(order.driverPhone)}
+                        title="Telepon Driver"
+                        leftIcon={<Phone size={14} color={colors.foreground} />}
+                        onPress={() => {
+                          openPhoneDialer(order.driverPhone)
+                            .then((res) => {
+                              if (!res.ok) toast.error(res.message);
+                            })
+                            .catch(() => undefined);
+                        }}
+                        style={styles.driverBtn}
+                      />
+                    </View>
+                  </View>
+                ) : null}
               </Pressable>
             );
           })
         )}
       </View>
+
+      <OrderChatModal
+        open={Boolean(chatTarget)}
+        onClose={() => setChatTarget(null)}
+        orderId={chatTarget?.orderId ?? null}
+        viewerRole="merchant"
+        counterpartyName={chatTarget?.driverName ?? ''}
+        counterpartyLabel="Driver"
+        counterpartyPhone={chatTarget?.driverPhone}
+        itemName={chatTarget?.itemName}
+      />
     </ScreenScrollView>
   );
 }
@@ -242,5 +305,31 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 12,
     color: colors.mutedForeground,
+  },
+  driverPanel: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 8,
+  },
+  driverLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  driverLabel: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  driverBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  driverBtn: {
+    flex: 1,
   },
 });

@@ -343,6 +343,19 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index('by_driver', ['driverId']),
 
+  orderMessages: defineTable({
+    orderId: v.id('orders'),
+    senderId: v.id('users'),
+    senderRole: v.union(
+      v.literal('consumer'),
+      v.literal('merchant'),
+      v.literal('driver'),
+    ),
+    senderName: v.string(),
+    body: v.string(),
+    createdAt: v.number(),
+  }).index('by_order_and_created_at', ['orderId', 'createdAt']),
+
   recoveryBatches: defineTable({
     merchantId: v.id('merchants'),
     surplusItemId: v.id('surplusItems'),
