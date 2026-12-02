@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import {
   useNavigation,
@@ -14,8 +14,10 @@ import {
   Clock3,
   Copy,
   MapPin,
+  MessageCircle,
   Navigation,
   Package,
+  Phone,
 } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
@@ -24,6 +26,8 @@ import {
   DeliveryMap,
   type DeliveryMapStop,
 } from '@/components/common/delivery-map';
+import { MerchantCompassCard } from '@/components/common/merchant-compass-card';
+import { OrderChatModal } from '@/components/common/order-chat-modal';
 import { StatusBadge } from '@/components/common/status-badge';
 import {
   AppButton,
@@ -33,6 +37,8 @@ import {
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { useStartVoipCall } from '@/features/delivery/use-start-voip-call';
+import { useCurrentLocation } from '@/features/discovery/use-current-location';
 import {
   useCancelReservation,
   useMyOrder,
@@ -122,6 +128,8 @@ function PickupCodePanel({ code }: { code: string }) {
 
 function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
   const { sessionToken } = useAuth();
+  const { startVoipCall, isStarting: isStartingCall } = useStartVoipCall();
+  const [chatOpen, setChatOpen] = useState(false);
   const tracking = useQuery(
     api.deliveries.getOrderTracking,
     sessionToken
@@ -197,17 +205,47 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
         ) : null}
 
         {tracking?.driver ? (
-          <View style={styles.driverBox}>
-            <View style={styles.driverIcon}>
-              <Bike size={18} color={colors.primary} />
+          <View style={styles.driverSection}>
+            <View style={styles.driverBox}>
+              <View style={styles.driverIcon}>
+                <Bike size={18} color={colors.primary} />
+              </View>
+              <View style={styles.driverMetaCol}>
+                <Text style={styles.driverName}>{tracking.driver.name}</Text>
+                <Text style={styles.driverSub}>
+                  {tracking.driverLocation
+                    ? `GPS live diperbarui ${formatWibTime(tracking.driverLocation.updatedAt)} WIB`
+                    : 'Menunggu sinyal GPS driver'}
+                </Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.driverName}>{tracking.driver.name}</Text>
-              <Text style={styles.driverSub}>
-                {tracking.driverLocation
-                  ? `GPS live diperbarui ${formatWibTime(tracking.driverLocation.updatedAt)} WIB`
-                  : 'Menunggu sinyal GPS driver'}
-              </Text>
+            <View style={styles.driverContactRow}>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                title="Chat Driver"
+                leftIcon={<MessageCircle size={15} color={colors.primary} />}
+                onPress={() => setChatOpen(true)}
+                style={styles.driverContactBtn}
+              />
+              <AppButton
+                size="sm"
+                variant="outline"
+                loading={isStartingCall}
+                disabled={isStartingCall}
+                title="Telepon VoIP"
+                leftIcon={
+                  !isStartingCall ? (
+                    <Phone size={15} color={colors.foreground} />
+                  ) : undefined
+                }
+                onPress={() => {
+                  startVoipCall(order._id as Id<'orders'>, 'driver').catch(
+                    () => undefined,
+                  );
+                }}
+                style={styles.driverContactBtn}
+              />
             </View>
           </View>
         ) : (
@@ -217,6 +255,19 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
           </Text>
         )}
       </AppCard>
+
+      {tracking?.driver ? (
+        <OrderChatModal
+          open={chatOpen}
+          onClose={() => setChatOpen(false)}
+          orderId={order._id as Id<'orders'>}
+          viewerRole="consumer"
+          counterpartyName={tracking.driver.name}
+          counterpartyLabel="Driver"
+          counterpartyRole="driver"
+          itemName={order.itemName}
+        />
+      ) : null}
 
       {mapStops.length > 0 ? (
         <DeliveryMap
@@ -360,6 +411,7 @@ function OrderDetailBody({ id }: { id: string }) {
   const toast = useToast();
   const order = useMyOrder(id);
   const cancelReservation = useCancelReservation();
+  const { latitude, longitude } = useCurrentLocation();
 
   if (order === undefined) {
     return (
@@ -406,6 +458,19 @@ function OrderDetailBody({ id }: { id: string }) {
       ) : null}
       {order.status === 'paid' && !isDelivery && order.pickupCode ? (
         <PickupCodePanel code={order.pickupCode} />
+      ) : null}
+      {!isDelivery &&
+      (order.status === 'paid' || order.status === 'reserved') &&
+      order.merchantLatitude !== undefined &&
+      order.merchantLongitude !== undefined ? (
+        <MerchantCompassCard
+          title="Kompas Pickup ke Merchant"
+          merchantName={order.merchantName}
+          merchantLatitude={order.merchantLatitude}
+          merchantLongitude={order.merchantLongitude}
+          userLatitude={latitude}
+          userLongitude={longitude}
+        />
       ) : null}
       {order.status === 'picked_up' ? <CompletedPanel order={order} /> : null}
       {order.status === 'expired' && order.refundStatus ? (
@@ -577,6 +642,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
+  driverSection: {
+    gap: 8,
+  },
   driverBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -584,6 +652,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.secondary,
     padding: 10,
+  },
+  driverMetaCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  driverContactRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  driverContactBtn: {
+    flex: 1,
   },
   driverIcon: {
     width: 36,

@@ -26,6 +26,7 @@ import {
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { QueryErrorBoundary } from '@/components/common/common-chrome';
+import { MerchantCompassCard } from '@/components/common/merchant-compass-card';
 import { RescueItemCard } from '@/components/common/rescue-item-card';
 import {
   ReserveSheet,
@@ -283,6 +284,16 @@ function ItemDetailBody({ id }: { id: string }) {
                 </Text>
               </View>
             </View>
+          </View>
+
+          <View style={styles.sectionBlock}>
+            <MerchantCompassCard
+              merchantName={item.merchant.name}
+              merchantLatitude={item.merchant.latitude}
+              merchantLongitude={item.merchant.longitude}
+              userLatitude={latitude}
+              userLongitude={longitude}
+            />
           </View>
 
           <View style={styles.sectionBlock}>

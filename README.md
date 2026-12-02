@@ -37,6 +37,7 @@ Seluruh peran dan alur utama Cirquo tersedia secara native:
    - `APP_URL`: `https://<deployment-kamu>.convex.site`
    - `GEMINI_API_KEY`: API Key dari Google AI Studio untuk chatbot AI **Ciko** (saat masih placeholder `YOUR_GEMINI_AI_STUDIO_API_KEY` atau kosong, Ciko tetap berjalan dalam mode placeholder aman berbasis katalog & FAQ Cirquo)
    - `GEMINI_MODEL` *(opsional)*: Default `gemini-2.5-flash`
+   - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` *(opsional, free tier LiveKit Cloud Build Plan)*: Untuk panggilan suara **VoIP** in-app lewat SFU + TURN relay LiveKit Cloud. Jika dikosongkan, panggilan VoIP otomatis berjalan gratis menggunakan **WebRTC P2P** melalui signaling Convex Cloud + STUN publik.
 6. Di **Midtrans Sandbox Dashboard → Settings → Configuration → Payment Notification URL**, arahkan ke:
    ```text
    https://<deployment-kamu>.convex.site/midtrans/webhook

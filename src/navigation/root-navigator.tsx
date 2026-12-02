@@ -38,6 +38,7 @@ import {
 import { AppLogo } from '@/components/common/app-logo';
 import { CikoChatbot } from '@/components/common/ciko-chatbot';
 import { PageLoader, UnreadBadge } from '@/components/common/common-chrome';
+import { VoipCallOverlay } from '@/components/common/voip-call-overlay';
 import { useAuth } from '@/contexts/auth-context';
 import { useUnreadNotificationCount } from '@/features/notifications/use-unread-notifications';
 import type {
@@ -709,6 +710,7 @@ export function RootNavigator() {
         onNavigateItem={handleNavigateItem}
         onNavigateExplore={handleNavigateExplore}
       />
+      <VoipCallOverlay />
     </View>
   );
 }

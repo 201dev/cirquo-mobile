@@ -522,6 +522,8 @@ export const getActiveBatch = query({
         weightGrams: number
         pickupCode: string
         deliveryFeeIdr: number
+        merchantPhone?: string
+        consumerPhone?: string
       }
     >()
     let totalEarningsIdr = 0
@@ -530,6 +532,12 @@ export const getActiveBatch = query({
       const order = await ctx.db.get(orderId)
       if (!order) continue
       const item = await ctx.db.get(order.surplusItemId)
+      const [merchant, consumer] = await Promise.all([
+        item ? ctx.db.get(item.merchantId) : Promise.resolve(null),
+        ctx.db.get(order.userId),
+      ])
+      const merchantOwner =
+        merchant && !merchant.phone ? await ctx.db.get(merchant.ownerId) : null
       const deliveryFeeIdr = order.deliveryFeeIdr ?? 0
       totalEarningsIdr += deliveryFeeIdr
       orderMeta.set(orderId, {
@@ -538,6 +546,8 @@ export const getActiveBatch = query({
         weightGrams: order.rescuedWeightGrams,
         pickupCode: order.pickupCode,
         deliveryFeeIdr,
+        merchantPhone: merchant?.phone ?? merchantOwner?.phone,
+        consumerPhone: consumer?.phone,
       })
     }
 
@@ -564,6 +574,8 @@ export const getActiveBatch = query({
           weightGrams: meta?.weightGrams ?? 0,
           deliveryFeeIdr: meta?.deliveryFeeIdr ?? 0,
           pickupCode: stop.kind === 'pickup' ? meta?.pickupCode : undefined,
+          contactPhone:
+            stop.kind === 'pickup' ? meta?.merchantPhone : meta?.consumerPhone,
         }
       }),
     }

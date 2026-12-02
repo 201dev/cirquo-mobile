@@ -416,7 +416,10 @@ export const listForMerchant = query({
         .collect()
 
       return Promise.all(paidOrders.map(async (order) => {
-        const consumer = await ctx.db.get(order.userId)
+        const [consumer, driver] = await Promise.all([
+          ctx.db.get(order.userId),
+          order.driverId ? ctx.db.get(order.driverId) : Promise.resolve(null),
+        ])
         return {
           _id: order._id,
           consumerName: consumer?.name ?? 'Konsumen',
@@ -430,6 +433,9 @@ export const listForMerchant = query({
           fulfillmentMode: order.fulfillmentMode ?? 'pickup',
           deliveryFeeIdr: order.deliveryFeeIdr ?? 0,
           deliveryStatus: order.deliveryStatus,
+          driverId: order.driverId,
+          driverName: driver?.name,
+          driverPhone: driver?.phone,
           // pickupCode is intentionally never projected to Merchant clients.
         }
       }))
