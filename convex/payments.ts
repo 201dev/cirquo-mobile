@@ -28,6 +28,56 @@ type CreateTransactionResult = {
 type RefundRequest = { amount: number; refundKey: string };
 type RefundActionResult = { status: "skipped" | "succeeded" | "failed" };
 
+type MidtransStatusResponse = {
+  status_code?: unknown;
+  transaction_status?: unknown;
+  gross_amount?: unknown;
+  payment_type?: unknown;
+  transaction_id?: unknown;
+};
+
+async function fetchAndApplyMidtransStatus(
+  ctx: {
+    runMutation: typeof internal extends never ? never : (ref: any, args: any) => Promise<any>;
+  },
+  orderId: Id<"orders">,
+  serverKey: string,
+): Promise<string | null> {
+  try {
+    const response: Response = await fetch(
+      `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(orderId)}/status`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Basic ${btoa(`${serverKey}:`)}`,
+        },
+      },
+    );
+    if (!response.ok) return null;
+    const body = (await response.json()) as MidtransStatusResponse;
+    if (
+      typeof body.transaction_status !== "string" ||
+      typeof body.gross_amount !== "string" ||
+      typeof body.transaction_id !== "string"
+    ) {
+      return null;
+    }
+
+    await ctx.runMutation(internal.http.handleWebhook, {
+      orderId,
+      grossAmount: body.gross_amount,
+      transactionStatus: body.transaction_status,
+      paymentType: typeof body.payment_type === "string" ? body.payment_type : "unknown",
+      transactionId: body.transaction_id,
+      rawPayload: JSON.stringify(body),
+    });
+    return body.transaction_status;
+  } catch {
+    return null;
+  }
+}
+
 export const createTransaction = action({
   args: {
     orderId: v.id("orders"),
@@ -62,7 +112,18 @@ export const createTransaction = action({
       throw new ConvexError("Midtrans server key tidak dikonfigurasi.");
     }
 
+    // If Midtrans already settled this order (e.g. webhook delayed/misconfigured),
+    // verify directly with Midtrans Status API and flip order to paid immediately.
+    const existingStatus = await fetchAndApplyMidtransStatus(ctx, args.orderId, serverKey);
+    if (existingStatus === "settlement" || existingStatus === "capture") {
+      throw new ConvexError("Pembayaran sudah terverifikasi! Memuat detail pesanan...");
+    }
+
     const authString = btoa(serverKey + ":");
+    const siteUrl =
+      process.env.APP_URL ||
+      process.env.CONVEX_SITE_URL ||
+      "https://veracious-rook-97.convex.site";
     const payload = {
       transaction_details: {
         order_id: args.orderId,
@@ -82,7 +143,7 @@ export const createTransaction = action({
         phone: user.phone || "080000000000",
       },
       callbacks: {
-        finish: `${process.env.APP_URL || process.env.VITE_APP_URL || 'https://curious-avocet-549.convex.site'}/orders/${args.orderId}`
+        finish: `${siteUrl}/orders/${args.orderId}`
       }
     };
 
@@ -99,6 +160,13 @@ export const createTransaction = action({
     if (!response.ok) {
       const errorText = await response.text();
       console.error("Midtrans API Error:", errorText);
+      const retryStatus = await fetchAndApplyMidtransStatus(ctx, args.orderId, serverKey);
+      if (retryStatus === "settlement" || retryStatus === "capture") {
+        throw new ConvexError("Pembayaran sudah terverifikasi! Memuat detail pesanan...");
+      }
+      if (retryStatus === "pending") {
+        throw new ConvexError("Transaksi Midtrans masih pending. Selesaikan pembayaran di simulator lalu coba cek lagi.");
+      }
       throw new ConvexError("Gagal membuat transaksi pembayaran.");
     }
 
@@ -243,6 +311,66 @@ export const requestSandboxRefund = internalAction({
       });
       return { status: "failed" as const };
     }
+  },
+});
+
+export const syncTransactionStatus = action({
+  args: {
+    orderId: v.id("orders"),
+    sessionToken: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<{ transactionStatus: string | null }> => {
+    const user = await ctx.runQuery(internal.payments.getConsumerUser, {
+      sessionToken: args.sessionToken,
+    });
+    const orderData = (await ctx.runQuery(internal.payments.getOrderForPayment, {
+      orderId: args.orderId,
+    })) as PaymentOrder | null;
+    if (!orderData || orderData.userId !== user._id) {
+      throw new ConvexError("Pesanan tidak ditemukan.");
+    }
+    if (orderData.status !== "reserved") {
+      return { transactionStatus: orderData.status };
+    }
+    const serverKey = process.env.MIDTRANS_SERVER_KEY;
+    if (!serverKey) return { transactionStatus: null };
+    const status = await fetchAndApplyMidtransStatus(ctx, args.orderId, serverKey);
+    return { transactionStatus: status };
+  },
+});
+
+export const listPendingPaymentOrderIds = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<Id<"orders">[]> => {
+    const recentPayments = await ctx.db.query("payments").order("desc").take(25);
+    const pendingOrderIds: Id<"orders">[] = [];
+    for (const payment of recentPayments) {
+      if (payment.providerStatus !== "pending") continue;
+      const order = await ctx.db.get(payment.orderId);
+      if (order && order.status === "reserved") {
+        pendingOrderIds.push(order._id);
+        if (pendingOrderIds.length >= 10) break;
+      }
+    }
+    return pendingOrderIds;
+  },
+});
+
+export const syncPendingMidtransPayments = internalAction({
+  args: {},
+  handler: async (ctx): Promise<{ checked: number; updated: number }> => {
+    const serverKey = process.env.MIDTRANS_SERVER_KEY;
+    if (!serverKey) return { checked: 0, updated: 0 };
+    const orderIds = (await ctx.runQuery(
+      internal.payments.listPendingPaymentOrderIds,
+      {},
+    )) as Id<"orders">[];
+    let updated = 0;
+    for (const orderId of orderIds) {
+      const status = await fetchAndApplyMidtransStatus(ctx, orderId, serverKey);
+      if (status && status !== "pending") updated += 1;
+    }
+    return { checked: orderIds.length, updated };
   },
 });
 

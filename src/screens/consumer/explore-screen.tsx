@@ -138,14 +138,7 @@ function buildMapboxHtml(
   centerLng: number,
   markers: readonly { id: string; lat: number; lng: number; name: string }[],
 ) {
-  const geojson = JSON.stringify({
-    type: 'FeatureCollection',
-    features: markers.map((m) => ({
-      type: 'Feature',
-      properties: { id: m.id, name: m.name },
-      geometry: { type: 'Point', coordinates: [m.lng, m.lat] },
-    })),
-  });
+  const markersJson = JSON.stringify(markers);
 
   return `<!DOCTYPE html>
 <html>
@@ -154,7 +147,11 @@ function buildMapboxHtml(
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet" />
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
-<style>html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;}</style>
+<style>
+  html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;}
+  .cirquo-pin{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#1BAC4B;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.32);cursor:pointer;}
+  .cirquo-me{box-sizing:border-box;width:16px;height:16px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.22);}
+</style>
 </head>
 <body>
 <div id="map"></div>
@@ -163,49 +160,44 @@ try {
   mapboxgl.accessToken = ${JSON.stringify(token)};
   const map = new mapboxgl.Map({
     container: 'map',
-    style: 'mapbox://styles/mapbox/light-v11',
+    style: 'mapbox://styles/mapbox/streets-v12',
     center: [${centerLng}, ${centerLat}],
-    zoom: 13,
+    zoom: 13.5,
     attributionControl: false
   });
   map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
-  map.on('load', () => {
-    map.addSource('rescue-items', {
-      type: 'geojson',
-      data: ${geojson},
-      cluster: true,
-      clusterMaxZoom: 14,
-      clusterRadius: 50
-    });
-    map.addLayer({
-      id: 'clusters',
-      type: 'circle',
-      source: 'rescue-items',
-      filter: ['has', 'point_count'],
-      paint: { 'circle-color': '#1BAC4B', 'circle-radius': ['step', ['get', 'point_count'], 20, 10, 28, 50, 36] }
-    });
-    map.addLayer({
-      id: 'cluster-count',
-      type: 'symbol',
-      source: 'rescue-items',
-      filter: ['has', 'point_count'],
-      layout: { 'text-field': '{point_count_abbreviated}', 'text-size': 12 },
-      paint: { 'text-color': '#272727' }
-    });
-    map.addLayer({
-      id: 'unclustered-point',
-      type: 'circle',
-      source: 'rescue-items',
-      filter: ['!', ['has', 'point_count']],
-      paint: { 'circle-color': '#1BAC4B', 'circle-radius': 9, 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' }
-    });
-    map.on('click', 'unclustered-point', (e) => {
-      const id = e.features && e.features[0] && e.features[0].properties && e.features[0].properties.id;
-      if (id && window.ReactNativeWebView) {
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'select', id }));
+
+  const meEl = document.createElement('div');
+  meEl.className = 'cirquo-me';
+  new mapboxgl.Marker({ element: meEl }).setLngLat([${centerLng}, ${centerLat}]).addTo(map);
+
+  const items = ${markersJson};
+  const seen = {};
+  const bounds = new mapboxgl.LngLatBounds([${centerLng}, ${centerLat}], [${centerLng}, ${centerLat}]);
+
+  items.forEach((m) => {
+    const key = m.lat.toFixed(5) + ',' + m.lng.toFixed(5);
+    const dup = seen[key] || 0;
+    seen[key] = dup + 1;
+    const lng = m.lng + dup * 0.00022;
+    const lat = m.lat + dup * 0.00014;
+    const el = document.createElement('div');
+    el.className = 'cirquo-pin';
+    el.setAttribute('aria-label', m.name);
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'select', id: m.id }));
       }
     });
+    new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+    bounds.extend([lng, lat]);
   });
+
+  if (items.length > 0) {
+    map.fitBounds(bounds, { padding: { top: 68, right: 48, bottom: 96, left: 48 }, maxZoom: 15.5, duration: 0 });
+  }
+
   map.on('error', () => {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error' }));
   });
@@ -488,7 +480,7 @@ function ExploreConnectedScreen() {
           ) : (
             <WebView
               originWhitelist={['*']}
-              source={{ html: mapHtml }}
+              source={{ html: mapHtml, baseUrl: 'https://cirquo.local' }}
               javaScriptEnabled
               domStorageEnabled
               onError={() => setMapError(true)}
@@ -839,8 +831,8 @@ const styles = StyleSheet.create({
   },
   mapFloatingHint: {
     position: 'absolute',
-    bottom: 14,
-    alignSelf: 'center',
+    top: 12,
+    left: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -848,8 +840,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   mapHintText: {
     fontSize: 12,

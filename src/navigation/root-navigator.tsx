@@ -575,14 +575,14 @@ export function RootNavigator() {
   return (
     <View style={styles.rootWrap}>
       <NavigationContainer
+        key={stackKey}
         ref={navigationRef}
         theme={navTheme}
         onReady={syncCurrentRoute}
         onStateChange={syncCurrentRoute}
       >
         <Stack.Navigator
-        key={stackKey}
-        initialRouteName={initialRouteName}
+          initialRouteName={initialRouteName}
         screenOptions={{
           headerStyle: { backgroundColor: colors.card },
           headerTintColor: colors.foreground,

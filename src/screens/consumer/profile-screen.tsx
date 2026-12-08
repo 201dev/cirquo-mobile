@@ -26,7 +26,7 @@ import { getDeviceCoordinates } from '@/features/discovery/use-current-location'
 import { useUnreadNotificationCount } from '@/features/notifications/use-unread-notifications';
 import { getErrorMessage } from '@/lib/errors';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 export default function ConsumerProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();

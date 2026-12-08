@@ -44,6 +44,7 @@ function CheckoutBody({ orderId }: { orderId: string }) {
   const { sessionToken } = useAuth();
   const order = useMyOrder(orderId);
   const createTransaction = useAction(api.payments.createTransaction);
+  const syncTransactionStatus = useAction(api.payments.syncTransactionStatus);
   const hold = usePaymentHold(order);
 
   const [phase, setPhase] = useState<PaymentPhase>('idle');
@@ -281,6 +282,10 @@ function CheckoutBody({ orderId }: { orderId: string }) {
         onRequestClose={() => {
           setSnapRedirectUrl(null);
           setPhase((curr) => (curr === 'awaiting_webhook' ? curr : 'idle'));
+          void syncTransactionStatus({
+            orderId: order._id as Id<'orders'>,
+            sessionToken: sessionToken || undefined,
+          }).catch(() => undefined);
         }}
       >
         <View style={[styles.webviewScreen, { paddingTop: insets.top }]}>
@@ -292,6 +297,10 @@ function CheckoutBody({ orderId }: { orderId: string }) {
                 setPhase((curr) =>
                   curr === 'awaiting_webhook' ? curr : 'idle',
                 );
+                void syncTransactionStatus({
+                  orderId: order._id as Id<'orders'>,
+                  sessionToken: sessionToken || undefined,
+                }).catch(() => undefined);
               }}
               accessibilityLabel="Tutup pembayaran"
               style={styles.webviewClose}
@@ -314,6 +323,12 @@ function CheckoutBody({ orderId }: { orderId: string }) {
                 ) {
                   setSnapRedirectUrl(null);
                   setPhase('awaiting_webhook');
+                  void syncTransactionStatus({
+                    orderId: order._id as Id<'orders'>,
+                    sessionToken: sessionToken || undefined,
+                  })
+                    .catch(() => undefined)
+                    .finally(() => setPhase('idle'));
                 }
               }}
               style={{ flex: 1 }}

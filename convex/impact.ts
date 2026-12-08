@@ -74,6 +74,7 @@ const platformImpactSummary = impactSummary.extend({
     activeMerchantCount: v.number(),
     activeConsumerCount: v.number(),
     activeProcessorCount: v.number(),
+    activeDriverCount: v.number(),
     unroutableBatchCount: v.number(),
     circularityRequiresReview: v.boolean(),
   }),
