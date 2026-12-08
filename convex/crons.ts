@@ -9,4 +9,11 @@ crons.interval(
   internal.surplusItems.expirePickupWindows,
   {},
 )
+
+crons.interval(
+  'midtrans pending payment sync',
+  { minutes: 1 },
+  internal.payments.syncPendingMidtransPayments,
+  {},
+)
 export default crons

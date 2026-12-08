@@ -106,17 +106,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    if (token) {
-      try {
-        await logoutMutation({ sessionToken: token });
-      } catch {
-        // Local storage is still cleared if the server is unreachable.
-      }
-    }
+    const tokenToRevoke = token;
+    // Clear local session state first so mounted auth queries switch to 'skip'
+    // before the server revokes the session row.
+    setToken(null);
     try {
       await clearToken();
-    } finally {
-      setToken(null);
+    } catch {
+      // Ignore storage errors during logout.
+    }
+    if (tokenToRevoke) {
+      try {
+        await logoutMutation({ sessionToken: tokenToRevoke });
+      } catch {
+        // Local session is already cleared if the server is unreachable.
+      }
     }
   }, [token, logoutMutation]);
 
