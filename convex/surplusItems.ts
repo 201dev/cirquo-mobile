@@ -124,19 +124,7 @@ async function executePickupWindowExpiry(ctx: MutationCtx): Promise<PickupExpiry
     await ctx.db.patch(item._id, { status: 'recovery_pending' })
 
     for (const order of paidOrders) {
-      await ctx.db.patch(order._id, { status: 'expired' })
-      await recordLedgerEvent(ctx, {
-        surplusItemId: item._id,
-        orderId: order._id,
-        eventType: 'CANCELLED',
-        weightDeltaGrams: 0,
-        metadata: { reason: 'PICKUP_WINDOW_EXPIRED', refundRequired: true },
-      })
-      await queueSandboxRefund(ctx, order, 'pickup-expiry', now)
-      await createNotification(ctx, {
-        userId: order.userId, type: 'pickup_expired', title: 'Waktu pickup berakhir',
-        body: `${item.name} tidak diambil dan refund Sandbox sedang diproses.`, href: `/orders/${order._id}`,
-      })
+      await expirePaidNoShowOrder(ctx, order, item.name, now)
       noShowsExpired += 1
     }
 
@@ -160,7 +148,50 @@ async function executePickupWindowExpiry(ctx: MutationCtx): Promise<PickupExpiry
     batchesCreated += 1
   }
 
+  // Catch paid orders (e.g. late-settled or waiting_driver delivery orders) whose
+  // item already transitioned out of active/sold_out before the order settled.
+  const leftoverPaidOrders = await ctx.db
+    .query('orders')
+    .withIndex('by_status_and_fulfillment', (q) => q.eq('status', 'paid'))
+    .take(200)
+  for (const order of leftoverPaidOrders) {
+    if (
+      order.deliveryStatus === 'assigned' ||
+      order.deliveryStatus === 'picked_up_by_driver'
+    ) {
+      continue
+    }
+    const item = await ctx.db.get(order.surplusItemId)
+    if (!item || item.pickupEndAt >= now) continue
+    await expirePaidNoShowOrder(ctx, order, item.name, now)
+    noShowsExpired += 1
+  }
+
   return { batchesCreated, deferredHolds, noShowsExpired }
+}
+
+async function expirePaidNoShowOrder(
+  ctx: MutationCtx,
+  order: Doc<'orders'>,
+  itemName: string,
+  now: number,
+) {
+  await ctx.db.patch(order._id, { status: 'expired' })
+  await recordLedgerEvent(ctx, {
+    surplusItemId: order.surplusItemId,
+    orderId: order._id,
+    eventType: 'CANCELLED',
+    weightDeltaGrams: 0,
+    metadata: { reason: 'PICKUP_WINDOW_EXPIRED', refundRequired: true },
+  })
+  await queueSandboxRefund(ctx, order, 'pickup-expiry', now)
+  await createNotification(ctx, {
+    userId: order.userId,
+    type: 'pickup_expired',
+    title: 'Waktu pickup berakhir',
+    body: `${itemName} tidak diambil dan refund Sandbox sedang diproses.`,
+    href: `/orders/${order._id}`,
+  })
 }
 
 export const expirePickupWindows = internalMutation({
@@ -488,16 +519,24 @@ export const getMine = query({
     const item = await ctx.db.get(args.id)
     if (!item || item.merchantId !== merchant._id) return null
 
-    const pickedUpOrders = await ctx.db
-      .query('orders')
-      .withIndex('by_item_status', (q) =>
-        q.eq('surplusItemId', item._id).eq('status', 'picked_up'),
-      )
-      .collect()
+    const [pickedUpOrders, resolvedImageUrl] = await Promise.all([
+      ctx.db
+        .query('orders')
+        .withIndex('by_item_status', (q) =>
+          q.eq('surplusItemId', item._id).eq('status', 'picked_up'),
+        )
+        .collect(),
+      item.imageStorageId
+        ? ctx.storage.getUrl(item.imageStorageId)
+        : Promise.resolve(null),
+    ])
 
     return {
       _id: item._id,
       name: item.name,
+      description: item.description,
+      materialType: item.materialType,
+      imageUrl: resolvedImageUrl ?? item.imageUrl,
       currentPrice: item.currentPrice,
       originalPrice: item.originalPrice,
       remainingQuantity: item.remainingQuantity,

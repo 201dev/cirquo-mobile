@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useMutation, useQuery } from 'convex/react';
 import { Clock3, RotateCcw, Scale, ShieldAlert } from 'lucide-react-native';
@@ -29,6 +29,10 @@ import {
   formatWibDate,
   formatWibTime,
 } from '@/lib/format';
+import {
+  rescueItemImageForMaterialType,
+  toReactNativeImageSource,
+} from '@/lib/rescue-item-images';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius } from '@/theme/tokens';
 
@@ -178,11 +182,21 @@ function SurplusDetailBody({ id }: { id: string }) {
       ) : null}
 
       <AppCard style={{ gap: 12 }}>
+        <Image
+          source={toReactNativeImageSource(
+            item.imageUrl ?? rescueItemImageForMaterialType(item.materialType),
+          )}
+          style={styles.heroImage}
+          resizeMode="cover"
+        />
         <StatusBadge status={item.status} />
         <View>
           <Text style={styles.priceBig}>{formatIdr(item.currentPrice)}</Text>
           <Text style={styles.strikePrice}>{formatIdr(item.originalPrice)}</Text>
         </View>
+        {item.description ? (
+          <Text style={styles.muted}>{item.description}</Text>
+        ) : null}
 
         <View style={styles.metaGrid}>
           <View style={styles.metaCell}>
@@ -311,6 +325,12 @@ export default function SurplusDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  heroImage: {
+    width: '100%',
+    height: 196,
+    borderRadius: radius.md,
+    backgroundColor: colors.muted,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',

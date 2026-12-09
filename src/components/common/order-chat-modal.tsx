@@ -1,18 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'convex/react';
+import { RootOverlay, useKeyboardHeight } from '@/components/ui/primitives';
 import { MessageCircle, Phone, Send, X } from 'lucide-react-native';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
@@ -74,8 +74,12 @@ function OrderChatConnectedBody({
   counterpartyLabel,
   counterpartyRole,
   itemName,
+  keyboardHeight,
   onClose,
-}: Omit<OrderChatModalProps, 'open' | 'orderId'> & { orderId: Id<'orders'> }) {
+}: Omit<OrderChatModalProps, 'open' | 'orderId'> & {
+  orderId: Id<'orders'>;
+  keyboardHeight: number;
+}) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { sessionToken } = useAuth();
@@ -93,9 +97,9 @@ function OrderChatConnectedBody({
 
   const inputBarPaddingStyle = useMemo(
     () => ({
-      paddingBottom: Math.max(12, insets.bottom + 8),
+      paddingBottom: keyboardHeight > 0 ? 10 : Math.max(12, insets.bottom + 8),
     }),
-    [insets.bottom],
+    [insets.bottom, keyboardHeight],
   );
 
   const scheduleScrollToEnd = useCallback(() => {
@@ -114,10 +118,10 @@ function OrderChatConnectedBody({
 
   const messageCount = chatData?.messages.length ?? 0;
   useEffect(() => {
-    if (messageCount > 0) {
+    if (messageCount > 0 || keyboardHeight > 0) {
       scheduleScrollToEnd();
     }
-  }, [messageCount, scheduleScrollToEnd]);
+  }, [messageCount, keyboardHeight, scheduleScrollToEnd]);
 
   const handleVoipCall = useCallback(async () => {
     onClose();
@@ -147,10 +151,7 @@ function OrderChatConnectedBody({
   const quickReplies = QUICK_REPLIES[viewerRole];
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.sheetWrap}
-    >
+    <View style={styles.sheetWrap}>
       <View style={styles.sheet}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -269,6 +270,7 @@ function OrderChatConnectedBody({
           <View style={styles.quickRowWrap}>
             <ScrollView
               horizontal
+              keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.quickRow}
             >
@@ -334,7 +336,7 @@ function OrderChatConnectedBody({
           </View>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -348,21 +350,37 @@ export function OrderChatModal({
   counterpartyRole,
   itemName,
 }: OrderChatModalProps) {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight(open);
+
+  const backdropInsetStyle = useMemo(
+    () => ({
+      paddingTop: insets.top + 8,
+      paddingBottom:
+        keyboardHeight > 0
+          ? keyboardHeight + (Platform.OS === 'android' ? insets.bottom : 0)
+          : 0,
+    }),
+    [insets.bottom, insets.top, keyboardHeight],
+  );
+
+  const backdropDismissStyle = useMemo(
+    () => ({
+      height: keyboardHeight > 0 ? 8 : Math.round(windowHeight * 0.16),
+    }),
+    [keyboardHeight, windowHeight],
+  );
+
   if (!open || !orderId || !isConvexConfigured) {
     return null;
   }
 
   return (
-    <Modal
-      visible={open}
-      transparent
-      animationType="slide"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      <View style={styles.backdrop}>
+    <RootOverlay visible={open} onRequestClose={onClose}>
+      <View style={[styles.backdrop, backdropInsetStyle]}>
         <Pressable
-          style={styles.backdropDismiss}
+          style={backdropDismissStyle}
           accessibilityLabel="Tutup jendela obrolan"
           onPress={onClose}
         />
@@ -374,11 +392,12 @@ export function OrderChatModal({
             counterpartyLabel={counterpartyLabel}
             counterpartyRole={counterpartyRole}
             itemName={itemName}
+            keyboardHeight={keyboardHeight}
             onClose={onClose}
           />
         </QueryErrorBoundary>
       </View>
-    </Modal>
+    </RootOverlay>
   );
 }
 
@@ -386,13 +405,9 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(11, 46, 23, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  backdropDismiss: {
-    flex: 1,
   },
   sheetWrap: {
-    height: '80%',
+    flex: 1,
     width: '100%',
   },
   sheet: {

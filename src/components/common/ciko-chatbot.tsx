@@ -2,18 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAction } from 'convex/react';
+import { RootOverlay, useKeyboardHeight } from '@/components/ui/primitives';
 import {
   ChevronRight,
   Compass,
@@ -75,6 +75,14 @@ export type CikoChatbotProps = {
 
 const HIDDEN_ROUTES = new Set([
   'Checkout',
+  'ItemDetail',
+  'OrderDetail',
+  'MerchantProfile',
+  'Category',
+  'Notifications',
+  'About',
+  'SurplusDetail',
+  'CreateSurplus',
   'Login',
   'Register',
   'RegisterForm',
@@ -157,8 +165,10 @@ function CikoChatbotShell({
   sendToBackend,
 }: CikoShellProps) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const keyboardHeight = useKeyboardHeight(open);
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [lastMode, setLastMode] = useState<
@@ -198,9 +208,27 @@ function CikoChatbotShell({
 
   const inputBarPaddingStyle = useMemo(
     () => ({
-      paddingBottom: Math.max(12, insets.bottom + 8),
+      paddingBottom: keyboardHeight > 0 ? 10 : Math.max(12, insets.bottom + 8),
     }),
-    [insets.bottom],
+    [insets.bottom, keyboardHeight],
+  );
+
+  const modalBackdropInsetStyle = useMemo(
+    () => ({
+      paddingTop: insets.top + 8,
+      paddingBottom:
+        keyboardHeight > 0
+          ? keyboardHeight + (Platform.OS === 'android' ? insets.bottom : 0)
+          : 0,
+    }),
+    [insets.bottom, insets.top, keyboardHeight],
+  );
+
+  const backdropDismissStyle = useMemo(
+    () => ({
+      height: keyboardHeight > 0 ? 8 : Math.round(windowHeight * 0.14),
+    }),
+    [keyboardHeight, windowHeight],
   );
 
   const nextId = useCallback((prefix: string) => {
@@ -217,6 +245,12 @@ function CikoChatbotShell({
       scrollRef.current?.scrollToEnd({ animated: true });
     }, 60);
   }, []);
+
+  useEffect(() => {
+    if (open && keyboardHeight > 0) {
+      scrollToEndSoon();
+    }
+  }, [open, keyboardHeight, scrollToEndSoon]);
 
   const handleReset = useCallback(() => {
     if (isSending) return;
@@ -420,23 +454,14 @@ function CikoChatbotShell({
         </View>
       ) : null}
 
-      <Modal
-        visible={open}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={() => setOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
+      <RootOverlay visible={open} onRequestClose={() => setOpen(false)}>
+        <View style={[styles.modalBackdrop, modalBackdropInsetStyle]}>
           <Pressable
-            style={styles.backdropDismiss}
+            style={backdropDismissStyle}
             accessibilityLabel="Tutup jendela chatbot Ciko"
             onPress={() => setOpen(false)}
           />
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.sheetWrap}
-          >
+          <View style={styles.sheetWrap}>
             <View style={styles.sheet}>
               <View style={styles.sheetHeader}>
                 <View style={styles.headerIdentity}>
@@ -668,9 +693,9 @@ function CikoChatbotShell({
                 </Pressable>
               </View>
             </View>
-          </KeyboardAvoidingView>
+          </View>
         </View>
-      </Modal>
+      </RootOverlay>
     </>
   );
 }
@@ -761,13 +786,9 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(11, 46, 23, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  backdropDismiss: {
-    flex: 1,
   },
   sheetWrap: {
-    height: '84%',
+    flex: 1,
     width: '100%',
   },
   sheet: {

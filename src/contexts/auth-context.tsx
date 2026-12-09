@@ -43,6 +43,7 @@ export type AuthUser = {
   email: string;
   role: 'consumer' | 'merchant' | 'processor' | 'driver' | 'admin';
   phone?: string;
+  city?: string;
   status: 'active' | 'suspended';
   createdAt: number;
   profile: Profile;

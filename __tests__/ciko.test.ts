@@ -231,6 +231,13 @@ describe('Ciko AI guardrails & food preference matcher', () => {
       CIKO_REFUSAL_JAILBREAK,
     );
     expect(sanitizeCikoReply('   ')).toBe(CIKO_REFUSAL_OUT_OF_SCOPE);
+    expect(
+      sanitizeCikoReply(
+        '## Rekomendasi\nAda **air club** murah!\n*Catatan: Tag pangan berasal dari deklarasi merchant, ya.*',
+      ),
+    ).toBe(
+      'Rekomendasi\nAda air club murah!\nCatatan: Tag pangan berasal dari deklarasi merchant, ya.',
+    );
 
     const longValidReply = 'Cirquo membantu penyelamatan makanan. '.repeat(60);
     const truncated = sanitizeCikoReply(longValidReply);
