@@ -356,6 +356,9 @@ export const listMine = query({
 
         const merchant = await ctx.db.get(item.merchantId)
         if (!merchant) return null
+        const resolvedImageUrl = item.imageStorageId
+          ? ((await ctx.storage.getUrl(item.imageStorageId)) ?? item.imageUrl)
+          : item.imageUrl
         const payment = order.status === 'expired'
           ? await ctx.db
             .query('payments')
@@ -374,7 +377,7 @@ export const listMine = query({
           quantity: order.quantity,
           rescuedWeightGrams: order.rescuedWeightGrams,
           materialType: item.materialType,
-          imageUrl: item.imageUrl,
+          imageUrl: resolvedImageUrl,
           pickupStartAt: item.pickupStartAt,
           pickupEndAt: item.pickupEndAt,
           paymentHoldExpiresAt: order.paymentHoldExpiresAt,
@@ -514,6 +517,9 @@ export const get = query({
 
     const merchant = await ctx.db.get(item.merchantId)
     if (!merchant) return null
+    const resolvedImageUrl = item.imageStorageId
+      ? ((await ctx.storage.getUrl(item.imageStorageId)) ?? item.imageUrl)
+      : item.imageUrl
     const payment = order.status === 'expired'
       ? await ctx.db
         .query('payments')
@@ -541,7 +547,7 @@ export const get = query({
       quantity: order.quantity,
       rescuedWeightGrams: order.rescuedWeightGrams,
       materialType: item.materialType,
-      imageUrl: item.imageUrl,
+      imageUrl: resolvedImageUrl,
       pickupStartAt: item.pickupStartAt,
       pickupEndAt: item.pickupEndAt,
       paymentHoldExpiresAt: order.paymentHoldExpiresAt,

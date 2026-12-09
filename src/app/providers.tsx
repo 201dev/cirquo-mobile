@@ -6,11 +6,16 @@ import {
   AuthProvider,
   AuthUnavailableProvider,
 } from '@/contexts/auth-context';
+import { OverlayProvider } from '@/components/ui/primitives';
 import { ToastProvider } from '@/contexts/toast-context';
 import { convexClient } from '@/lib/convex';
 
 export function AppProviders({ children }: { children: ReactNode }) {
-  const inner = <ToastProvider>{children}</ToastProvider>;
+  const inner = (
+    <ToastProvider>
+      <OverlayProvider>{children}</OverlayProvider>
+    </ToastProvider>
+  );
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

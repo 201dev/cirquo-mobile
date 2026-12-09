@@ -59,7 +59,13 @@ function OrderCard({ order }: { order: ConsumerOrderSummary }) {
           />
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.badgeRow}>
-              <StatusBadge status={order.status} />
+              <StatusBadge
+                status={
+                  order.status === 'paid' && order.fulfillmentMode === 'delivery'
+                    ? (order.deliveryStatus ?? 'waiting_driver')
+                    : order.status
+                }
+              />
               <Text style={styles.qtyText}>{order.quantity} paket</Text>
             </View>
             <Text numberOfLines={1} style={styles.itemName}>

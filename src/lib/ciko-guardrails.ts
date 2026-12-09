@@ -487,6 +487,10 @@ export function sanitizeCikoReply(raw: string): string {
   const cleaned = raw
     .replace(ZERO_WIDTH_PATTERN, '')
     .replace(/\r\n/g, '\n')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1$2')
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, '$1$2')
     .trim();
 
   if (!cleaned) return CIKO_REFUSAL_OUT_OF_SCOPE;

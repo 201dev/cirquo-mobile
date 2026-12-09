@@ -19,8 +19,8 @@ import {
 } from '@/lib/delivery-routing';
 import {
   formatIdr,
-  formatKg,
   formatPickupWindow,
+  formatWeight,
   formatWibDay,
 } from '@/lib/format';
 import { calculateHaversineDistanceMeters } from '@/lib/geo';
@@ -242,7 +242,7 @@ export function ReserveSheet({
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Berat per paket</Text>
             <Text style={styles.infoValue}>
-              {formatKg(item.weightPerItemGrams)}
+              {formatWeight(item.weightPerItemGrams)}
             </Text>
           </View>
         </View>
@@ -289,7 +289,7 @@ export function ReserveSheet({
             <Text style={styles.totalPrice}>{formatIdr(grandTotal)}</Text>
           </View>
           <Text style={styles.totalWeight}>
-            Total {formatKg(weightGrams)}
+            Total {formatWeight(weightGrams)}
           </Text>
         </View>
 

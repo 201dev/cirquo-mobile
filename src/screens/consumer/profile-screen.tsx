@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,7 +22,10 @@ import {
 } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
-import { getDeviceCoordinates } from '@/features/discovery/use-current-location';
+import {
+  getDeviceCoordinates,
+  useCurrentLocation,
+} from '@/features/discovery/use-current-location';
 import { useUnreadNotificationCount } from '@/features/notifications/use-unread-notifications';
 import { getErrorMessage } from '@/lib/errors';
 import type { RootStackParamList } from '@/navigation/types';
@@ -32,12 +35,20 @@ export default function ConsumerProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const toast = useToast();
   const { user, logout, sessionToken } = useAuth();
+  const currentLoc = useCurrentLocation();
   const unreadCount = useUnreadNotificationCount();
   const updateLocation = useMutation(api.users.updateConsumerLocation);
   const changePassword = useAction(api.auth.changePassword);
 
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(user?.city ?? '');
   const [savingLocation, setSavingLocation] = useState(false);
+
+  useEffect(() => {
+    setCity((prev) => {
+      if (prev.trim()) return prev;
+      return user?.city?.trim() || currentLoc.label || '';
+    });
+  }, [user?.city, currentLoc.label]);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
@@ -62,19 +73,36 @@ export default function ConsumerProfileScreen() {
   };
 
   const handleSaveLocation = async () => {
+    const resolvedCity = city.trim() || user?.city?.trim() || currentLoc.label.trim();
+    if (!resolvedCity) {
+      toast.error('Isi nama kota terlebih dahulu sebelum menyimpan lokasi.');
+      return;
+    }
+    if (!city.trim()) {
+      setCity(resolvedCity);
+    }
+
     setSavingLocation(true);
+    let coords: { latitude: number; longitude: number };
     try {
-      const coords = await getDeviceCoordinates();
+      coords = await getDeviceCoordinates();
+    } catch {
+      setSavingLocation(false);
+      toast.error('Izin lokasi belum aktif atau GPS perangkat tidak tersedia.');
+      return;
+    }
+
+    try {
       await updateLocation({
         sessionToken: sessionToken ?? undefined,
-        city,
+        city: resolvedCity,
         latitude: coords.latitude,
         longitude: coords.longitude,
         notificationRadiusMeters: 5_000,
       });
       toast.success('Lokasi notifikasi diperbarui.');
-    } catch {
-      toast.error('Izin lokasi tidak diberikan atau lokasi gagal disimpan.');
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Lokasi gagal disimpan.'));
     } finally {
       setSavingLocation(false);
     }

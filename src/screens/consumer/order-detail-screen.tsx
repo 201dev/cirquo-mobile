@@ -48,8 +48,8 @@ import { usePaymentHold } from '@/features/orders/use-payment-hold';
 import {
   formatDistance,
   formatIdr,
-  formatKg,
   formatPickupWindow,
+  formatWeight,
   formatWibDate,
   formatWibTime,
 } from '@/lib/format';
@@ -274,6 +274,7 @@ function LiveDeliveryTrackingPanel({ order }: { order: ConsumerOrderDetail }) {
           driverLocation={tracking?.driverLocation ?? null}
           stops={mapStops}
           height={300}
+          showNavigationBanner={Boolean(tracking?.driverLocation)}
         />
       ) : null}
     </View>
@@ -298,7 +299,7 @@ function CompletedPanel({ order }: { order: ConsumerOrderDetail }) {
           : isDelivery
             ? 'Driver telah mengonfirmasi pesanan sampai di lokasimu.'
             : 'Pickup sudah dikonfirmasi merchant.'}{' '}
-        {formatKg(order.rescuedWeightGrams)} material tercatat sebagai Rescued.
+        {formatWeight(order.rescuedWeightGrams)} material tercatat sebagai Rescued.
       </Text>
     </View>
   );
@@ -543,7 +544,7 @@ function OrderDetailBody({ id }: { id: string }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.detailLabel}>Berat tercatat</Text>
               <Text style={styles.detailVal}>
-                {formatKg(order.rescuedWeightGrams)} · dikunci saat reservasi
+                {formatWeight(order.rescuedWeightGrams)} · dikunci saat reservasi
               </Text>
             </View>
           </View>

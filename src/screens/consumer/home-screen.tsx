@@ -976,6 +976,7 @@ const styles = StyleSheet.create({
   },
   footerBanner: {
     marginTop: 28,
+    paddingBottom: 76,
     backgroundColor: colors.brandGreen,
   },
   footerMain: {

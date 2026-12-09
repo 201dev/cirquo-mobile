@@ -1,6 +1,16 @@
-import React, { useState, type ReactNode } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -9,6 +19,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type ScrollViewProps,
   type StyleProp,
@@ -373,6 +384,143 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
+type OverlayEntry = {
+  id: string;
+  node: ReactNode;
+};
+
+type OverlayContextValue = {
+  upsert: (id: string, node: ReactNode) => void;
+  remove: (id: string) => void;
+};
+
+const OverlayContext = createContext<OverlayContextValue | null>(null);
+
+/**
+ * Renders chat & bottom-sheet overlays inside MainActivity instead of Android's
+ * native Modal Dialog (which uses SOFT_INPUT_ADJUST_PAN and pans headers off-screen).
+ */
+export function OverlayProvider({ children }: { children: ReactNode }) {
+  const [entries, setEntries] = useState<OverlayEntry[]>([]);
+
+  const upsert = useCallback((id: string, node: ReactNode) => {
+    setEntries((prev) => {
+      const idx = prev.findIndex((item) => item.id === id);
+      if (idx === -1) return [...prev, { id, node }];
+      const next = prev.slice();
+      next[idx] = { id, node };
+      return next;
+    });
+  }, []);
+
+  const remove = useCallback((id: string) => {
+    setEntries((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const ctxValue = React.useMemo(() => ({ upsert, remove }), [upsert, remove]);
+
+  return (
+    <OverlayContext.Provider value={ctxValue}>
+      <View style={styles.overlayRoot}>
+        {children}
+        {entries.map((entry) => (
+          <View
+            key={entry.id}
+            pointerEvents="box-none"
+            style={styles.overlayPortalLayer}
+          >
+            {entry.node}
+          </View>
+        ))}
+      </View>
+    </OverlayContext.Provider>
+  );
+}
+
+export function RootOverlay({
+  visible,
+  onRequestClose,
+  children,
+}: {
+  visible: boolean;
+  onRequestClose: () => void;
+  children: ReactNode;
+}) {
+  const ctx = useContext(OverlayContext);
+  const id = useId();
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onRequestClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onRequestClose]);
+
+  useEffect(() => {
+    if (!ctx) return;
+    if (visible) {
+      ctx.upsert(id, children);
+    } else {
+      ctx.remove(id);
+    }
+  }, [ctx, id, visible, children]);
+
+  useEffect(() => {
+    if (!ctx) return;
+    return () => ctx.remove(id);
+  }, [ctx, id]);
+
+  if (ctx) {
+    return null;
+  }
+
+  if (!visible) return null;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      animationType="slide"
+      onRequestClose={onRequestClose}
+    >
+      {children}
+    </Modal>
+  );
+}
+
+/**
+ * Tracks soft keyboard height cleanly inside MainActivity overlays on both
+ * Android (edgeToEdgeEnabled + adjustResize) and iOS.
+ */
+export function useKeyboardHeight(active = true): number {
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    if (!active) {
+      setHeight(0);
+      return;
+    }
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      setHeight(Math.max(0, Math.round(event.endCoordinates?.height ?? 0)));
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [active]);
+
+  return height;
+}
+
 export function BottomSheetModal({
   visible,
   onClose,
@@ -387,23 +535,33 @@ export function BottomSheetModal({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight(visible);
+  const keyboardOffset =
+    keyboardHeight > 0
+      ? keyboardHeight + (Platform.OS === 'android' ? insets.bottom : 0)
+      : 0;
+  const maxSheetHeight = Math.max(
+    220,
+    windowHeight - insets.top - keyboardOffset - 28,
+  );
   return (
-    <Modal
-      visible={visible}
-      transparent
-      statusBarTranslucent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.modalBackdrop}
+    <RootOverlay visible={visible} onRequestClose={onClose}>
+      <View
+        style={[
+          styles.modalBackdrop,
+          { paddingTop: insets.top + 12, paddingBottom: keyboardOffset },
+        ]}
       >
         <Pressable style={styles.modalOverlayTap} onPress={onClose} />
         <View
           style={[
             styles.sheetContainer,
-            { paddingBottom: Math.max(28, insets.bottom + 16) },
+            {
+              maxHeight: maxSheetHeight,
+              paddingBottom:
+                keyboardHeight > 0 ? 14 : Math.max(28, insets.bottom + 16),
+            },
           ]}
         >
           <View style={styles.sheetHandle} />
@@ -427,8 +585,8 @@ export function BottomSheetModal({
           ) : null}
           {children}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+    </RootOverlay>
   );
 }
 
@@ -483,7 +641,7 @@ export function ScreenScrollView({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          safeBottom && { paddingBottom: Math.max(32, insets.bottom + 18) },
+          safeBottom && { paddingBottom: Math.max(88, insets.bottom + 72) },
           contentContainerStyle,
         ]}
         {...props}
@@ -671,6 +829,17 @@ const styles = StyleSheet.create({
   tabLabelActive: {
     color: colors.foreground,
     fontWeight: '700',
+  },
+  overlayRoot: {
+    flex: 1,
+  },
+  overlayPortalLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 80,
   },
   modalBackdrop: {
     flex: 1,
